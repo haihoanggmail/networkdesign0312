@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hachihi.vn/schemas/template.manifest.schema.json",
+  "title": "HACHIHI Network Designer Template Manifest (template.json)",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "category",
+    "mode",
+    "version",
+    "projectFile",
+    "preview"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,80}$",
+      "description": "Unique template identifier across catalog.json."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "description": "Human-readable display name."
+    },
+    "category": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Catalog category label (e.g. Mạng LAN, Camera, Tủ Rack, Wi-Fi, Cáp quang)."
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "topology",
+        "floorplan",
+        "rack",
+        "cctv",
+        "wifi",
+        "fiber",
+        "electrical",
+        "multisite"
+      ],
+      "description": "Primary design mode opened when applying this template."
+    },
+    "badge": {
+      "type": "string",
+      "maxLength": 48
+    },
+    "version": {
+      "type": "string",
+      "maxLength": 32,
+      "default": "1.0.0"
+    },
+    "updatedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}",
+      "description": "ISO date YYYY-MM-DD."
+    },
+    "author": {
+      "type": "string",
+      "maxLength": 80,
+      "default": "HACHIHI"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "highlights": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "string"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "string"
+      }
+    },
+    "projectFile": {
+      "type": "string",
+      "const": "project.json"
+    },
+    "preview": {
+      "type": "string",
+      "pattern": "^preview\\.(svg|png|jpg|jpeg|webp)$"
+    }
+  }
+}

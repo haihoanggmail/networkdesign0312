@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "types": ["vite/client", "vite-plugin-pwa/client", "node"]
+  },
+  "include": [
+    "src/components/canvas/**/*.ts",
+    "src/components/canvas/**/*.tsx",
+    "src/store/**/*.ts",
+    "src/store/**/*.tsx"
+  ]
+}

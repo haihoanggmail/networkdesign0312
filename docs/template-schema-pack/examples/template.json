@@ -1,0 +1,22 @@
+{
+  "id": "schema-pack-example-001",
+  "name": "Ví dụ chuẩn Schema Pack (LAN + Wi-Fi)",
+  "category": "Mạng LAN",
+  "mode": "topology",
+  "badge": "Example",
+  "version": "1.0.0",
+  "updatedAt": "2026-01-01",
+  "author": "HACHIHI",
+  "description": "Tệp template.json và project.json mẫu chuẩn hóa được sinh tự động từ Schema Pack.",
+  "highlights": [
+    "1 tầng · 2 vùng",
+    "5 thiết bị · 4 tuyến cáp"
+  ],
+  "tags": [
+    "SchemaPack",
+    "Example",
+    "LAN"
+  ],
+  "projectFile": "project.json",
+  "preview": "preview.svg"
+}

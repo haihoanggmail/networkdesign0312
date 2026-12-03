@@ -1,0 +1,613 @@
+{
+  "schemaVersion": 6,
+  "designModes": [
+    {
+      "id": "topology",
+      "group": "logic",
+      "label": "Sơ đồ logic",
+      "description": "Sơ đồ kết nối mạng LAN/WAN, VLAN và định tuyến"
+    },
+    {
+      "id": "multisite",
+      "group": "logic",
+      "label": "Đa chi nhánh",
+      "description": "Kết nối WAN / SD-WAN giữa trụ sở và chi nhánh"
+    },
+    {
+      "id": "floorplan",
+      "group": "physical",
+      "label": "Mặt bằng",
+      "description": "Bố trí phòng kỹ thuật, vị trí thiết bị và tuyến cáp theo tầng"
+    },
+    {
+      "id": "rack",
+      "group": "physical",
+      "label": "Tủ rack",
+      "description": "Sắp xếp thiết bị theo khe U chuẩn 19 inch"
+    },
+    {
+      "id": "fiber",
+      "group": "physical",
+      "label": "Cáp quang",
+      "description": "Trục cáp quang ODF, hàn nối và đấu nối Patch Panel"
+    },
+    {
+      "id": "cctv",
+      "group": "subsystem",
+      "label": "Camera",
+      "description": "Bố trí Camera IP, góc quét FOV và đầu ghi NVR"
+    },
+    {
+      "id": "wifi",
+      "group": "subsystem",
+      "label": "Wi-Fi",
+      "description": "Quy hoạch vùng phủ sóng và bán kính phát Wi-Fi"
+    },
+    {
+      "id": "electrical",
+      "group": "subsystem",
+      "label": "Hệ thống điện",
+      "description": "Cấp nguồn UPS, thanh nguồn PDU và tủ điện kỹ thuật"
+    }
+  ],
+  "deviceCategories": [
+    "router",
+    "switch",
+    "core_switch",
+    "firewall",
+    "server",
+    "storage",
+    "ap",
+    "camera",
+    "nvr",
+    "odf",
+    "patch_panel",
+    "ups",
+    "pdu",
+    "rack",
+    "workstation",
+    "printer",
+    "gateway",
+    "cloud",
+    "telecom_tower",
+    "electrical_panel",
+    "sensor",
+    "iot"
+  ],
+  "nodeTypes": [
+    "device",
+    "room",
+    "rack",
+    "wall",
+    "riser",
+    "text",
+    "zone",
+    "cloud",
+    "telecom_tower",
+    "legend"
+  ],
+  "portTypes": [
+    "RJ45_1G",
+    "RJ45_10G",
+    "SFP_PLUS_10G",
+    "QSFP_40G",
+    "QSFP28_100G",
+    "FIBER_LC",
+    "FIBER_SC",
+    "POWER_C13",
+    "CONSOLE"
+  ],
+  "cableTypes": [
+    "CAT6_UTP",
+    "CAT6A_STP",
+    "FIBER_SM_OS2",
+    "FIBER_MM_OM4",
+    "DAC_10G",
+    "POWER_AC"
+  ],
+  "roomTypes": [
+    "server_room",
+    "office",
+    "meeting",
+    "corridor",
+    "utility_riser",
+    "warehouse",
+    "reception",
+    "restroom"
+  ],
+  "standardRackUnits": [
+    6,
+    9,
+    12,
+    15,
+    18,
+    22,
+    27,
+    32,
+    42,
+    45,
+    48
+  ],
+  "quickTemplateDeviceTypes": [
+    {
+      "id": "internet",
+      "label": "Internet",
+      "category": "cloud",
+      "nodeType": "cloud",
+      "vendor": "ISP / FTTH",
+      "model": "Internet WAN",
+      "powerWatts": 0,
+      "elevationZ": 1.2,
+      "rank": 0
+    },
+    {
+      "id": "modem",
+      "label": "Modem",
+      "category": "gateway",
+      "nodeType": "device",
+      "vendor": "Viettel / VNPT / FPT",
+      "model": "GPON ONT Gateway",
+      "powerWatts": 18,
+      "elevationZ": 0.3,
+      "rank": 1
+    },
+    {
+      "id": "router",
+      "label": "Router",
+      "category": "router",
+      "nodeType": "device",
+      "vendor": "MikroTik / Cisco",
+      "model": "CCR2004 / Edge Router",
+      "powerWatts": 48,
+      "elevationZ": 0.3,
+      "rank": 2
+    },
+    {
+      "id": "firewall",
+      "label": "Firewall",
+      "category": "firewall",
+      "nodeType": "device",
+      "vendor": "Fortinet",
+      "model": "FortiGate 100F",
+      "powerWatts": 95,
+      "elevationZ": 0.3,
+      "rank": 3
+    },
+    {
+      "id": "switch",
+      "label": "Switch",
+      "category": "switch",
+      "nodeType": "device",
+      "vendor": "Ruijie / Aruba / Cisco",
+      "model": "24P Gigabit PoE+ L2",
+      "powerWatts": 240,
+      "elevationZ": 0.3,
+      "rank": 4
+    },
+    {
+      "id": "wifi_ap",
+      "label": "WiFi AP",
+      "category": "ap",
+      "nodeType": "device",
+      "vendor": "Ubiquiti / Ruijie",
+      "model": "Wi-Fi 6 Ceiling AP",
+      "powerWatts": 18,
+      "elevationZ": 2.6,
+      "rank": 6
+    },
+    {
+      "id": "server",
+      "label": "Server",
+      "category": "server",
+      "nodeType": "device",
+      "vendor": "Dell",
+      "model": "PowerEdge Rack Server",
+      "powerWatts": 550,
+      "elevationZ": 0.4,
+      "rank": 5
+    },
+    {
+      "id": "nas",
+      "label": "NAS",
+      "category": "storage",
+      "nodeType": "device",
+      "vendor": "Synology",
+      "model": "RackStation NAS 4-Bay",
+      "powerWatts": 120,
+      "elevationZ": 0.4,
+      "rank": 5
+    },
+    {
+      "id": "pc",
+      "label": "PC",
+      "category": "workstation",
+      "nodeType": "device",
+      "vendor": "Dell / HP",
+      "model": "Office Desktop PC",
+      "powerWatts": 180,
+      "elevationZ": 0,
+      "rank": 7
+    },
+    {
+      "id": "laptop",
+      "label": "Laptop",
+      "category": "workstation",
+      "nodeType": "device",
+      "vendor": "Dell / Lenovo",
+      "model": "Business Laptop",
+      "powerWatts": 65,
+      "elevationZ": 0,
+      "rank": 7
+    },
+    {
+      "id": "ip_phone",
+      "label": "IP Phone",
+      "category": "workstation",
+      "nodeType": "device",
+      "vendor": "Yealink / Cisco",
+      "model": "VoIP SIP IP Phone",
+      "powerWatts": 8,
+      "elevationZ": 0.75,
+      "rank": 7
+    },
+    {
+      "id": "printer",
+      "label": "Máy in",
+      "category": "printer",
+      "nodeType": "device",
+      "vendor": "HP / Canon",
+      "model": "Network Laser Printer",
+      "powerWatts": 320,
+      "elevationZ": 0,
+      "rank": 7
+    },
+    {
+      "id": "camera_ip",
+      "label": "Camera IP",
+      "category": "camera",
+      "nodeType": "device",
+      "vendor": "Hikvision / Dahua",
+      "model": "4MP AI Dome PoE Camera",
+      "powerWatts": 10,
+      "elevationZ": 2.8,
+      "rank": 7
+    },
+    {
+      "id": "nvr",
+      "label": "NVR",
+      "category": "nvr",
+      "nodeType": "device",
+      "vendor": "Hikvision / Dahua",
+      "model": "16-Ch 4K PoE NVR",
+      "powerWatts": 160,
+      "elevationZ": 0.3,
+      "rank": 5
+    }
+  ],
+  "catalogPresets": [
+    {
+      "category": "core_switch",
+      "name": "Core Switch 32x 100G",
+      "vendor": "Cisco",
+      "model": "Nexus 9336C-FX2",
+      "defaultUHeight": 1,
+      "powerWatts": 450,
+      "defaultSize": {
+        "width": 160,
+        "height": 64
+      }
+    },
+    {
+      "category": "switch",
+      "name": "Access Switch 24-PoE+",
+      "vendor": "Cisco / Aruba",
+      "model": "Catalyst C9300-24P",
+      "defaultUHeight": 1,
+      "powerWatts": 380,
+      "defaultSize": {
+        "width": 150,
+        "height": 56
+      }
+    },
+    {
+      "category": "switch",
+      "name": "Distribution Switch 48-Port",
+      "vendor": "Aruba / HPE",
+      "model": "CX 6300M 48G",
+      "defaultUHeight": 1,
+      "powerWatts": 490,
+      "defaultSize": {
+        "width": 160,
+        "height": 56
+      }
+    },
+    {
+      "category": "router",
+      "name": "WAN Edge Router",
+      "vendor": "Cisco / MikroTik",
+      "model": "ASR 1001-X",
+      "defaultUHeight": 1,
+      "powerWatts": 250,
+      "defaultSize": {
+        "width": 150,
+        "height": 56
+      }
+    },
+    {
+      "category": "firewall",
+      "name": "Next-Gen Firewall HA",
+      "vendor": "Fortinet",
+      "model": "FortiGate 200F",
+      "defaultUHeight": 1,
+      "powerWatts": 180,
+      "defaultSize": {
+        "width": 150,
+        "height": 56
+      }
+    },
+    {
+      "category": "server",
+      "name": "Enterprise Rack Server 2U",
+      "vendor": "Dell",
+      "model": "PowerEdge R760",
+      "defaultUHeight": 2,
+      "powerWatts": 750,
+      "defaultSize": {
+        "width": 150,
+        "height": 64
+      }
+    },
+    {
+      "category": "storage",
+      "name": "SAN Storage Array 2U",
+      "vendor": "NetApp / Synology",
+      "model": "AFF A250",
+      "defaultUHeight": 2,
+      "powerWatts": 620,
+      "defaultSize": {
+        "width": 150,
+        "height": 64
+      }
+    },
+    {
+      "category": "ap",
+      "name": "Access Point Wi-Fi 6",
+      "vendor": "Aruba / UniFi",
+      "model": "UniFi U6 Enterprise",
+      "defaultUHeight": 0,
+      "powerWatts": 22,
+      "defaultSize": {
+        "width": 100,
+        "height": 100
+      }
+    },
+    {
+      "category": "camera",
+      "name": "Camera Dome 4K AI",
+      "vendor": "Hikvision / Axis",
+      "model": "DS-2CD2186G2-ISU",
+      "defaultUHeight": 0,
+      "powerWatts": 12,
+      "defaultSize": {
+        "width": 90,
+        "height": 90
+      }
+    },
+    {
+      "category": "nvr",
+      "name": "Network Video Recorder (NVR)",
+      "vendor": "Hikvision",
+      "model": "iDS-7732NXI-M4/16P",
+      "defaultUHeight": 1,
+      "powerWatts": 300,
+      "defaultSize": {
+        "width": 150,
+        "height": 56
+      }
+    },
+    {
+      "category": "sensor",
+      "name": "Cảm biến Nhiệt độ & Độ ẩm IoT",
+      "vendor": "Advantech / Schneider",
+      "model": "TH-IoT-PoE-S1",
+      "defaultUHeight": 0,
+      "powerWatts": 4,
+      "defaultSize": {
+        "width": 76,
+        "height": 76
+      }
+    },
+    {
+      "category": "iot",
+      "name": "IoT Gateway & Điều khiển",
+      "vendor": "HACHIHI IoT / Advantech",
+      "model": "GW-IOT-4060",
+      "defaultUHeight": 0,
+      "powerWatts": 10,
+      "defaultSize": {
+        "width": 110,
+        "height": 68
+      }
+    },
+    {
+      "category": "odf",
+      "name": "ODF Quang 24 Core SC/LC",
+      "vendor": "HACHIHI Telecom",
+      "model": "ODF-24-LC-DUPLEX",
+      "defaultUHeight": 1,
+      "powerWatts": 0,
+      "defaultSize": {
+        "width": 150,
+        "height": 48
+      }
+    },
+    {
+      "category": "patch_panel",
+      "name": "Patch Panel Cat6 24-Port",
+      "vendor": "CommScope / AMP",
+      "model": "AMP Cat6 24P UTP",
+      "defaultUHeight": 1,
+      "powerWatts": 0,
+      "defaultSize": {
+        "width": 150,
+        "height": 48
+      }
+    },
+    {
+      "category": "ups",
+      "name": "UPS Online 3kVA Rackmount",
+      "vendor": "APC by Schneider",
+      "model": "Smart-UPS RT 3000VA",
+      "defaultUHeight": 2,
+      "powerWatts": 2700,
+      "defaultSize": {
+        "width": 150,
+        "height": 64
+      }
+    },
+    {
+      "category": "pdu",
+      "name": "Managed PDU 16-Port",
+      "vendor": "APC / Vertiv",
+      "model": "AP8959EU3",
+      "defaultUHeight": 0,
+      "powerWatts": 15,
+      "defaultSize": {
+        "width": 140,
+        "height": 40
+      }
+    },
+    {
+      "category": "ups",
+      "name": "UPS Vertiv Emerson GXT5 3kVA",
+      "vendor": "Vertiv / Emerson",
+      "model": "Liebert GXT5-3000IRT2UXL",
+      "defaultUHeight": 2,
+      "powerWatts": 3000,
+      "defaultSize": {
+        "width": 150,
+        "height": 64
+      }
+    },
+    {
+      "category": "router",
+      "name": "Router MikroTik CCR2004",
+      "vendor": "MikroTik",
+      "model": "CCR2004-1G-12S+2XS",
+      "defaultUHeight": 1,
+      "powerWatts": 49,
+      "defaultSize": {
+        "width": 150,
+        "height": 54
+      }
+    },
+    {
+      "category": "router",
+      "name": "Router MikroTik hEX RB750Gr3",
+      "vendor": "MikroTik",
+      "model": "hEX RB750Gr3",
+      "defaultUHeight": 1,
+      "powerWatts": 10,
+      "defaultSize": {
+        "width": 120,
+        "height": 46
+      }
+    },
+    {
+      "category": "switch",
+      "name": "Switch Ruijie 24P PoE+ 4x10G",
+      "vendor": "Ruijie",
+      "model": "RG-NBS3200-24GT4XS-P",
+      "defaultUHeight": 1,
+      "powerWatts": 370,
+      "defaultSize": {
+        "width": 150,
+        "height": 54
+      }
+    },
+    {
+      "category": "switch",
+      "name": "Switch H3C S5130S 24P PoE+",
+      "vendor": "H3C",
+      "model": "S5130S-28P-PWR-EI",
+      "defaultUHeight": 1,
+      "powerWatts": 380,
+      "defaultSize": {
+        "width": 150,
+        "height": 54
+      }
+    },
+    {
+      "category": "switch",
+      "name": "Switch TP-Link Omada 24P PoE+",
+      "vendor": "TP-Link Omada",
+      "model": "TL-SG2428P",
+      "defaultUHeight": 1,
+      "powerWatts": 250,
+      "defaultSize": {
+        "width": 150,
+        "height": 52
+      }
+    },
+    {
+      "category": "camera",
+      "name": "Camera IP Dahua WizMind 4MP",
+      "vendor": "Dahua",
+      "model": "IPC-HFW5442E-ZE",
+      "defaultUHeight": 0,
+      "powerWatts": 12,
+      "defaultSize": {
+        "width": 68,
+        "height": 68
+      }
+    },
+    {
+      "category": "camera",
+      "name": "Camera IP Uniview LightHunter",
+      "vendor": "Uniview",
+      "model": "IPC2124SR3-APF40",
+      "defaultUHeight": 0,
+      "powerWatts": 9,
+      "defaultSize": {
+        "width": 66,
+        "height": 66
+      }
+    },
+    {
+      "category": "rack",
+      "name": "Server Rack 42U Standard",
+      "vendor": "HACHIHI Cabinets",
+      "model": "SR-42U-600x1000",
+      "defaultUHeight": 42,
+      "powerWatts": 0,
+      "defaultSize": {
+        "width": 160,
+        "height": 180
+      }
+    },
+    {
+      "category": "cloud",
+      "name": "Cloud / Internet WAN",
+      "vendor": "VNPT / Viettel / AWS",
+      "model": "Cloud Gateway",
+      "defaultUHeight": 0,
+      "powerWatts": 0,
+      "defaultSize": {
+        "width": 140,
+        "height": 90
+      }
+    },
+    {
+      "category": "telecom_tower",
+      "name": "Cột phát sóng & Trục Riser",
+      "vendor": "Telecom Riser",
+      "model": "Riser Shaft Vertical",
+      "defaultUHeight": 0,
+      "powerWatts": 0,
+      "defaultSize": {
+        "width": 80,
+        "height": 80
+      }
+    }
+  ]
+}

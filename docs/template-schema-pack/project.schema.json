@@ -1,0 +1,768 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hachihi.vn/schemas/project.schema.json",
+  "title": "HACHIHI Network Designer Project (project.json, schemaVersion=6)",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "schemaVersion",
+    "activeMode",
+    "floors",
+    "rooms",
+    "racks",
+    "assets",
+    "nodes",
+    "cables"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "const": 6
+    },
+    "activeMode": {
+      "type": "string",
+      "enum": [
+        "topology",
+        "floorplan",
+        "rack",
+        "cctv",
+        "wifi",
+        "fiber",
+        "electrical",
+        "multisite"
+      ]
+    },
+    "author": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "buildings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "totalFloors",
+          "widthMeters",
+          "depthMeters"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "totalFloors": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "basementFloors": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "widthMeters": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "depthMeters": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "floorHeightMeters": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      }
+    },
+    "floors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "buildingId",
+          "level",
+          "name",
+          "widthMeters",
+          "depthMeters"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "buildingId": {
+            "type": "string"
+          },
+          "level": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "widthMeters": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "depthMeters": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      }
+    },
+    "rooms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "floorId",
+          "name",
+          "type",
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "floorId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "server_room",
+              "office",
+              "meeting",
+              "corridor",
+              "utility_riser",
+              "warehouse",
+              "reception",
+              "restroom"
+            ]
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "height": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "color": {
+            "type": "string"
+          },
+          "wallThickness": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "racks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "totalUnits",
+          "x",
+          "y",
+          "slots"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "floorId": {
+            "type": "string"
+          },
+          "roomId": {
+            "type": "string"
+          },
+          "totalUnits": {
+            "type": "integer",
+            "minimum": 1,
+            "examples": [
+              6,
+              9,
+              12,
+              15,
+              18,
+              22,
+              27,
+              32,
+              42,
+              45,
+              48
+            ]
+          },
+          "widthMm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "depthMm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "maxLoadKg": {
+            "type": "number",
+            "minimum": 0
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "slots": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "rearSlots": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "assets": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "category",
+          "status",
+          "ports"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "router",
+              "switch",
+              "core_switch",
+              "firewall",
+              "server",
+              "storage",
+              "ap",
+              "camera",
+              "nvr",
+              "odf",
+              "patch_panel",
+              "ups",
+              "pdu",
+              "rack",
+              "workstation",
+              "printer",
+              "gateway",
+              "cloud",
+              "telecom_tower",
+              "electrical_panel",
+              "sensor",
+              "iot"
+            ]
+          },
+          "vendor": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "ipAddress": {
+            "type": "string"
+          },
+          "vlan": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "online",
+              "standby",
+              "maintenance",
+              "offline"
+            ]
+          },
+          "floorId": {
+            "type": "string"
+          },
+          "roomId": {
+            "type": "string"
+          },
+          "rackId": {
+            "type": "string"
+          },
+          "rackUnitStart": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rackUnitHeight": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ports": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "type",
+                "speed",
+                "status"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "RJ45_1G",
+                    "RJ45_10G",
+                    "SFP_PLUS_10G",
+                    "QSFP_40G",
+                    "QSFP28_100G",
+                    "FIBER_LC",
+                    "FIBER_SC",
+                    "POWER_C13",
+                    "CONSOLE"
+                  ]
+                },
+                "speed": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "up",
+                    "down",
+                    "unlinked"
+                  ]
+                },
+                "poe": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "diagramMode",
+          "type",
+          "label",
+          "x",
+          "y",
+          "width",
+          "height",
+          "rotation"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "diagramMode": {
+            "type": "string",
+            "enum": [
+              "topology",
+              "floorplan",
+              "rack",
+              "cctv",
+              "wifi",
+              "fiber",
+              "electrical",
+              "multisite"
+            ]
+          },
+          "floorId": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "device",
+              "room",
+              "rack",
+              "wall",
+              "riser",
+              "text",
+              "zone",
+              "cloud",
+              "telecom_tower",
+              "legend"
+            ]
+          },
+          "assetId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "height": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "rotation": {
+            "type": "number"
+          },
+          "customData": {
+            "type": "object",
+            "properties": {
+              "elevationZ": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      }
+    },
+    "cables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "cableCode",
+          "diagramMode",
+          "sourceNodeId",
+          "targetNodeId",
+          "cableType",
+          "bandwidth"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "cableCode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "diagramMode": {
+            "type": "string",
+            "enum": [
+              "topology",
+              "floorplan",
+              "rack",
+              "cctv",
+              "wifi",
+              "fiber",
+              "electrical",
+              "multisite"
+            ]
+          },
+          "sourceNodeId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sourcePortId": {
+            "type": "string"
+          },
+          "targetNodeId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "targetPortId": {
+            "type": "string"
+          },
+          "cableType": {
+            "type": "string",
+            "enum": [
+              "CAT6_UTP",
+              "CAT6A_STP",
+              "FIBER_SM_OS2",
+              "FIBER_MM_OM4",
+              "DAC_10G",
+              "POWER_AC"
+            ]
+          },
+          "bandwidth": {
+            "type": "string",
+            "enum": [
+              "1G",
+              "10G",
+              "25G",
+              "40G",
+              "100G"
+            ]
+          },
+          "lengthMeters": {
+            "type": "number",
+            "minimum": 0
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "inactive",
+              "fault"
+            ]
+          }
+        }
+      }
+    },
+    "measurements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "toolType",
+          "source",
+          "points",
+          "unit",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "floorId": {
+            "type": "string"
+          },
+          "diagramMode": {
+            "type": "string",
+            "enum": [
+              "topology",
+              "floorplan",
+              "rack",
+              "cctv",
+              "wifi",
+              "fiber",
+              "electrical",
+              "multisite"
+            ]
+          },
+          "toolType": {
+            "type": "string",
+            "enum": [
+              "distance",
+              "polyline",
+              "area",
+              "angle",
+              "x_delta",
+              "y_delta",
+              "dimension"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "network_canvas",
+              "cad_underlay"
+            ]
+          },
+          "points": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "required": [
+                "x",
+                "y"
+              ],
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "offsetPoint": {
+            "type": "object",
+            "required": [
+              "x",
+              "y"
+            ],
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            }
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "m",
+              "cm",
+              "mm"
+            ]
+          },
+          "labelPrefix": {
+            "type": "string"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "scale": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "m",
+            "cm",
+            "mm"
+          ]
+        },
+        "measureSnapEnabled": {
+          "type": "boolean"
+        },
+        "measurementCalibration": {
+          "type": "object",
+          "required": [
+            "schemaVersion",
+            "status",
+            "source"
+          ],
+          "properties": {
+            "schemaVersion": {
+              "type": "integer",
+              "const": 1
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "unverified",
+                "verified",
+                "needs_review"
+              ]
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "default",
+                "manual",
+                "reference_2pt",
+                "cad_sync",
+                "legacy"
+              ]
+            },
+            "calibratedScalePxPerMeter": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "calibratedAt": {
+              "type": "string"
+            },
+            "referenceMeters": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "rmsRelativeError": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxRelativeError": {
+              "type": "number",
+              "minimum": 0
+            },
+            "warningMessageVi": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

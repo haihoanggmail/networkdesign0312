@@ -1,0 +1,7 @@
+validate 200 {"success":true,"requestId":"dff229ad-c01d-4e22-8c32-472a53decd88","stats":{"nodes":66,"assets":88,"racks":7,"cables":58,"floors":7},"warnings":[]}
+export 200 1976677 <!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="
+PASS API and geometry smoke tests

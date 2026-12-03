@@ -1,0 +1,16 @@
+PASS 01-network
+PASS 02-cctv
+PASS 03-rack
+PASS 04-wifi
+PASS 05-floorplan
+PASS 06-fiber
+PASS 07-lan-star
+PASS 08-multisite
+PASS 09-datacenter
+PASS 10-lan-dmz
+PASS 11-wan-dual-isp
+PASS 12-collapsed-core
+PASS 13-enterprise-logic
+PASS 14-smb-office
+PASS 15-building-5floors
+{ good: 15, bad: 0 }

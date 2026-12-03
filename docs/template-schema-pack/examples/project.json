@@ -1,0 +1,860 @@
+{
+  "id": "tpl_schema_pack_example_001",
+  "name": "Ví dụ chuẩn Schema Pack",
+  "author": "HACHIHI Engineer",
+  "version": "1.0.0",
+  "schemaVersion": 6,
+  "lastModified": "2026-01-01T00:00:00.000Z",
+  "lastSavedAt": "2026-01-01T00:00:00.000Z",
+  "buildings": [
+    {
+      "id": "bldg_ex_1",
+      "name": "Ví dụ chuẩn Schema Pack",
+      "totalFloors": 1,
+      "basementFloors": 0,
+      "widthMeters": 48,
+      "depthMeters": 30,
+      "floorHeightMeters": 3.5,
+      "wallThicknessMm": 200,
+      "layoutStyle": "rectangle"
+    }
+  ],
+  "floors": [
+    {
+      "id": "fl_ex_1",
+      "buildingId": "bldg_ex_1",
+      "level": 1,
+      "name": "Tầng 1",
+      "description": "Khởi tạo từ Tạo mẫu nhanh (Ví dụ chuẩn Schema Pack)",
+      "widthMeters": 48,
+      "depthMeters": 30
+    }
+  ],
+  "rooms": [
+    {
+      "id": "rm_ex_1",
+      "floorId": "fl_ex_1",
+      "name": "Tủ mạng",
+      "type": "server_room",
+      "x": 89,
+      "y": 70,
+      "width": 312,
+      "height": 244,
+      "color": "#eff6ff",
+      "wallThickness": 8,
+      "description": "Khu vực Tủ mạng"
+    },
+    {
+      "id": "rm_ex_2",
+      "floorId": "fl_ex_1",
+      "name": "Tầng 1",
+      "type": "office",
+      "x": 80,
+      "y": 370,
+      "width": 330,
+      "height": 234,
+      "color": "#f8fafc",
+      "wallThickness": 8,
+      "description": "Khu vực Tầng 1"
+    }
+  ],
+  "cableTrays": [],
+  "racks": [],
+  "assets": {
+    "ast_ex_1": {
+      "id": "ast_ex_1",
+      "name": "Internet WAN",
+      "category": "cloud",
+      "vendor": "ISP / FTTH",
+      "model": "Internet WAN",
+      "assetTag": "AST-0001",
+      "serialNumber": "SN-QT-0001",
+      "ipAddress": "203.113.131.1",
+      "subnetMask": "255.255.255.0",
+      "gateway": "192.168.10.1",
+      "macAddress": "00:1B:44:10:10:01",
+      "vlan": "1",
+      "status": "online",
+      "buildingId": "bldg_ex_1",
+      "floorId": "fl_ex_1",
+      "roomId": "rm_ex_1",
+      "customIcon": "Globe",
+      "powerWatts": 0,
+      "weightKg": 0,
+      "ports": [
+        {
+          "id": "prt_ex_1_1",
+          "name": "ISP_Fiber_1",
+          "type": "FIBER_LC",
+          "speed": "10 Gbps",
+          "status": "up",
+          "connectedCableId": "cab_ex_1",
+          "connectedTarget": {
+            "deviceId": "ast_ex_2",
+            "portId": "prt_ex_2_3"
+          }
+        },
+        {
+          "id": "prt_ex_1_2",
+          "name": "ISP_RJ45_2",
+          "type": "RJ45_1G",
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        }
+      ]
+    },
+    "ast_ex_2": {
+      "id": "ast_ex_2",
+      "name": "Router Chính",
+      "category": "router",
+      "vendor": "MikroTik / Cisco",
+      "model": "CCR2004 / Edge Router",
+      "assetTag": "AST-0002",
+      "serialNumber": "SN-QT-0002",
+      "ipAddress": "192.168.10.11",
+      "subnetMask": "255.255.255.0",
+      "gateway": "192.168.10.1",
+      "macAddress": "00:1B:44:10:11:01",
+      "vlan": "1, 10, 20, 30",
+      "status": "online",
+      "buildingId": "bldg_ex_1",
+      "floorId": "fl_ex_1",
+      "roomId": "rm_ex_1",
+      "customIcon": "Router",
+      "powerWatts": 48,
+      "weightKg": 2.2,
+      "ports": [
+        {
+          "id": "prt_ex_2_1",
+          "name": "WAN1",
+          "type": "RJ45_1G",
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_2_2",
+          "name": "WAN2",
+          "type": "RJ45_1G",
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_2_3",
+          "name": "SFP+1",
+          "type": "SFP_PLUS_10G",
+          "speed": "10 Gbps",
+          "status": "up",
+          "connectedCableId": "cab_ex_1",
+          "connectedTarget": {
+            "deviceId": "ast_ex_1",
+            "portId": "prt_ex_1_1"
+          }
+        },
+        {
+          "id": "prt_ex_2_4",
+          "name": "SFP+2",
+          "type": "SFP_PLUS_10G",
+          "speed": "10 Gbps",
+          "status": "up",
+          "connectedCableId": "cab_ex_2",
+          "connectedTarget": {
+            "deviceId": "ast_ex_3",
+            "portId": "prt_ex_3_1"
+          }
+        },
+        {
+          "id": "prt_ex_2_5",
+          "name": "LAN_1",
+          "type": "RJ45_1G",
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_2_6",
+          "name": "LAN_2",
+          "type": "RJ45_1G",
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_2_7",
+          "name": "LAN_3",
+          "type": "RJ45_1G",
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_2_8",
+          "name": "LAN_4",
+          "type": "RJ45_1G",
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_2_9",
+          "name": "LAN_5",
+          "type": "RJ45_1G",
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_2_10",
+          "name": "LAN_6",
+          "type": "RJ45_1G",
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        }
+      ]
+    },
+    "ast_ex_3": {
+      "id": "ast_ex_3",
+      "name": "Switch Tầng 1",
+      "category": "switch",
+      "vendor": "Ruijie / Aruba / Cisco",
+      "model": "24P Gigabit PoE+ L2",
+      "assetTag": "AST-0003",
+      "serialNumber": "SN-QT-0003",
+      "ipAddress": "192.168.10.12",
+      "subnetMask": "255.255.255.0",
+      "gateway": "192.168.10.1",
+      "macAddress": "00:1B:44:10:12:01",
+      "vlan": "10",
+      "status": "online",
+      "buildingId": "bldg_ex_1",
+      "floorId": "fl_ex_1",
+      "roomId": "rm_ex_2",
+      "customIcon": "Server",
+      "powerWatts": 240,
+      "weightKg": 3.8,
+      "ports": [
+        {
+          "id": "prt_ex_3_1",
+          "name": "SFP+1",
+          "type": "SFP_PLUS_10G",
+          "speed": "10 Gbps",
+          "status": "up",
+          "connectedCableId": "cab_ex_2",
+          "connectedTarget": {
+            "deviceId": "ast_ex_2",
+            "portId": "prt_ex_2_4"
+          }
+        },
+        {
+          "id": "prt_ex_3_2",
+          "name": "SFP+2",
+          "type": "SFP_PLUS_10G",
+          "speed": "10 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_3",
+          "name": "SFP+3",
+          "type": "SFP_PLUS_10G",
+          "speed": "10 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_4",
+          "name": "SFP+4",
+          "type": "SFP_PLUS_10G",
+          "speed": "10 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_5",
+          "name": "Gi0/1",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "up",
+          "connectedCableId": "cab_ex_3",
+          "connectedTarget": {
+            "deviceId": "ast_ex_4",
+            "portId": "prt_ex_4_1"
+          }
+        },
+        {
+          "id": "prt_ex_3_6",
+          "name": "Gi0/2",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "up",
+          "connectedCableId": "cab_ex_4",
+          "connectedTarget": {
+            "deviceId": "ast_ex_5",
+            "portId": "prt_ex_5_1"
+          }
+        },
+        {
+          "id": "prt_ex_3_7",
+          "name": "Gi0/3",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_8",
+          "name": "Gi0/4",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_9",
+          "name": "Gi0/5",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_10",
+          "name": "Gi0/6",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_11",
+          "name": "Gi0/7",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_12",
+          "name": "Gi0/8",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_13",
+          "name": "Gi0/9",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_14",
+          "name": "Gi0/10",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_15",
+          "name": "Gi0/11",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_16",
+          "name": "Gi0/12",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_17",
+          "name": "Gi0/13",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_18",
+          "name": "Gi0/14",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_19",
+          "name": "Gi0/15",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_20",
+          "name": "Gi0/16",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_21",
+          "name": "Gi0/17",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_22",
+          "name": "Gi0/18",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_23",
+          "name": "Gi0/19",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_24",
+          "name": "Gi0/20",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_25",
+          "name": "Gi0/21",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_26",
+          "name": "Gi0/22",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_27",
+          "name": "Gi0/23",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        },
+        {
+          "id": "prt_ex_3_28",
+          "name": "Gi0/24",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "unlinked"
+        }
+      ]
+    },
+    "ast_ex_4": {
+      "id": "ast_ex_4",
+      "name": "WiFi Tầng 1 01",
+      "category": "ap",
+      "vendor": "Ubiquiti / Ruijie",
+      "model": "Wi-Fi 6 Ceiling AP",
+      "assetTag": "AST-0004",
+      "serialNumber": "SN-QT-0004",
+      "ipAddress": "192.168.10.13",
+      "subnetMask": "255.255.255.0",
+      "gateway": "192.168.10.1",
+      "macAddress": "00:1B:44:10:13:01",
+      "vlan": "30",
+      "status": "online",
+      "buildingId": "bldg_ex_1",
+      "floorId": "fl_ex_1",
+      "roomId": "rm_ex_2",
+      "customIcon": "Wifi",
+      "powerWatts": 18,
+      "weightKg": 0.7,
+      "wifiSpecs": {
+        "standard": "Wi-Fi 6 (802.11ax)",
+        "bands": "2.4GHz + 5GHz",
+        "txPowerDbm": 20,
+        "coverageRadiusMeters": 16,
+        "channel24": 6,
+        "channel5": 36,
+        "maxClients": 200,
+        "ssid": "NETDESIGN-WIFI"
+      },
+      "ports": [
+        {
+          "id": "prt_ex_4_1",
+          "name": "Eth0_PoE",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "up",
+          "connectedCableId": "cab_ex_3",
+          "connectedTarget": {
+            "deviceId": "ast_ex_3",
+            "portId": "prt_ex_3_5"
+          }
+        }
+      ]
+    },
+    "ast_ex_5": {
+      "id": "ast_ex_5",
+      "name": "WiFi Tầng 1 02",
+      "category": "ap",
+      "vendor": "Ubiquiti / Ruijie",
+      "model": "Wi-Fi 6 Ceiling AP",
+      "assetTag": "AST-0005",
+      "serialNumber": "SN-QT-0005",
+      "ipAddress": "192.168.10.14",
+      "subnetMask": "255.255.255.0",
+      "gateway": "192.168.10.1",
+      "macAddress": "00:1B:44:10:14:01",
+      "vlan": "30",
+      "status": "online",
+      "buildingId": "bldg_ex_1",
+      "floorId": "fl_ex_1",
+      "roomId": "rm_ex_2",
+      "customIcon": "Wifi",
+      "powerWatts": 18,
+      "weightKg": 0.7,
+      "wifiSpecs": {
+        "standard": "Wi-Fi 6 (802.11ax)",
+        "bands": "2.4GHz + 5GHz",
+        "txPowerDbm": 20,
+        "coverageRadiusMeters": 16,
+        "channel24": 6,
+        "channel5": 36,
+        "maxClients": 200,
+        "ssid": "NETDESIGN-WIFI"
+      },
+      "ports": [
+        {
+          "id": "prt_ex_5_1",
+          "name": "Eth0_PoE",
+          "type": "RJ45_1G",
+          "poe": true,
+          "speed": "1 Gbps",
+          "status": "up",
+          "connectedCableId": "cab_ex_4",
+          "connectedTarget": {
+            "deviceId": "ast_ex_3",
+            "portId": "prt_ex_3_6"
+          }
+        }
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "nd_ex_1",
+      "diagramMode": "topology",
+      "floorId": "fl_ex_1",
+      "type": "cloud",
+      "assetId": "ast_ex_1",
+      "label": "Internet WAN",
+      "x": 169,
+      "y": 120,
+      "width": 152,
+      "height": 68,
+      "rotation": 0,
+      "customIcon": "Globe",
+      "style": {
+        "backgroundColor": "#0891B2",
+        "borderColor": "#0891B2",
+        "borderWidth": 2,
+        "borderStyle": "solid",
+        "opacity": 1,
+        "textColor": "#ffffff",
+        "iconColor": "#ffffff"
+      },
+      "customData": {
+        "elevationZ": 1.2
+      },
+      "layerId": "network"
+    },
+    {
+      "id": "nd_ex_2",
+      "diagramMode": "topology",
+      "floorId": "fl_ex_1",
+      "type": "device",
+      "assetId": "ast_ex_2",
+      "label": "Router Chính",
+      "x": 172,
+      "y": 228,
+      "width": 146,
+      "height": 56,
+      "rotation": 0,
+      "customIcon": "Router",
+      "style": {
+        "backgroundColor": "#155EEF",
+        "borderColor": "#155EEF",
+        "borderWidth": 2,
+        "borderStyle": "solid",
+        "opacity": 1,
+        "textColor": "#ffffff",
+        "iconColor": "#ffffff"
+      },
+      "customData": {
+        "elevationZ": 0.3
+      },
+      "layerId": "network"
+    },
+    {
+      "id": "nd_ex_3",
+      "diagramMode": "topology",
+      "floorId": "fl_ex_1",
+      "type": "device",
+      "assetId": "ast_ex_3",
+      "label": "Switch Tầng 1",
+      "x": 172,
+      "y": 420,
+      "width": 146,
+      "height": 56,
+      "rotation": 0,
+      "customIcon": "Server",
+      "style": {
+        "backgroundColor": "#1D4ED8",
+        "borderColor": "#1D4ED8",
+        "borderWidth": 2,
+        "borderStyle": "solid",
+        "opacity": 1,
+        "textColor": "#ffffff",
+        "iconColor": "#ffffff"
+      },
+      "customData": {
+        "elevationZ": 0.3
+      },
+      "layerId": "network"
+    },
+    {
+      "id": "nd_ex_4",
+      "diagramMode": "topology",
+      "floorId": "fl_ex_1",
+      "type": "device",
+      "assetId": "ast_ex_4",
+      "label": "WiFi Tầng 1 01",
+      "x": 116,
+      "y": 516,
+      "width": 112,
+      "height": 58,
+      "rotation": 0,
+      "customIcon": "Wifi",
+      "style": {
+        "backgroundColor": "#16A34A",
+        "borderColor": "#16A34A",
+        "borderWidth": 2,
+        "borderStyle": "solid",
+        "opacity": 1,
+        "textColor": "#ffffff",
+        "iconColor": "#ffffff"
+      },
+      "customData": {
+        "elevationZ": 2.6
+      },
+      "layerId": "iot"
+    },
+    {
+      "id": "nd_ex_5",
+      "diagramMode": "topology",
+      "floorId": "fl_ex_1",
+      "type": "device",
+      "assetId": "ast_ex_5",
+      "label": "WiFi Tầng 1 02",
+      "x": 262,
+      "y": 516,
+      "width": 112,
+      "height": 58,
+      "rotation": 0,
+      "customIcon": "Wifi",
+      "style": {
+        "backgroundColor": "#16A34A",
+        "borderColor": "#16A34A",
+        "borderWidth": 2,
+        "borderStyle": "solid",
+        "opacity": 1,
+        "textColor": "#ffffff",
+        "iconColor": "#ffffff"
+      },
+      "customData": {
+        "elevationZ": 2.6
+      },
+      "layerId": "iot"
+    }
+  ],
+  "cables": [
+    {
+      "id": "cab_ex_1",
+      "cableCode": "CAB-001",
+      "diagramMode": "topology",
+      "sourceNodeId": "nd_ex_1",
+      "sourcePortId": "prt_ex_1_1",
+      "targetNodeId": "nd_ex_2",
+      "targetPortId": "prt_ex_2_3",
+      "cableType": "FIBER_SM_OS2",
+      "bandwidth": "10G",
+      "color": "#f59e0b",
+      "routingType": "orthogonal",
+      "lineStyle": "solid",
+      "strokeWidth": 2.5,
+      "lengthMeters": 3,
+      "vlan": "1, 10, 20, 30",
+      "status": "active"
+    },
+    {
+      "id": "cab_ex_2",
+      "cableCode": "CAB-002",
+      "diagramMode": "topology",
+      "sourceNodeId": "nd_ex_2",
+      "sourcePortId": "prt_ex_2_4",
+      "targetNodeId": "nd_ex_3",
+      "targetPortId": "prt_ex_3_1",
+      "cableType": "FIBER_SM_OS2",
+      "bandwidth": "10G",
+      "color": "#f59e0b",
+      "routingType": "orthogonal",
+      "lineStyle": "solid",
+      "strokeWidth": 2.5,
+      "lengthMeters": 14,
+      "vlan": "10",
+      "status": "active",
+      "notes": "Tủ mạng → Tầng 1"
+    },
+    {
+      "id": "cab_ex_3",
+      "cableCode": "CAB-003",
+      "diagramMode": "topology",
+      "sourceNodeId": "nd_ex_3",
+      "sourcePortId": "prt_ex_3_5",
+      "targetNodeId": "nd_ex_4",
+      "targetPortId": "prt_ex_4_1",
+      "cableType": "CAT6_UTP",
+      "bandwidth": "1G",
+      "color": "#0ea5e9",
+      "routingType": "orthogonal",
+      "lineStyle": "solid",
+      "strokeWidth": 2,
+      "lengthMeters": 4,
+      "vlan": "30",
+      "status": "active"
+    },
+    {
+      "id": "cab_ex_4",
+      "cableCode": "CAB-004",
+      "diagramMode": "topology",
+      "sourceNodeId": "nd_ex_3",
+      "sourcePortId": "prt_ex_3_6",
+      "targetNodeId": "nd_ex_5",
+      "targetPortId": "prt_ex_5_1",
+      "cableType": "CAT6_UTP",
+      "bandwidth": "1G",
+      "color": "#0ea5e9",
+      "routingType": "orthogonal",
+      "lineStyle": "solid",
+      "strokeWidth": 2,
+      "lengthMeters": 4,
+      "vlan": "30",
+      "status": "active"
+    }
+  ],
+  "vlans": [
+    {
+      "id": "vlan_10_1",
+      "vlanId": 10,
+      "name": "LAN Nội bộ",
+      "purpose": "PC / Laptop / Máy in",
+      "color": "#2563eb"
+    },
+    {
+      "id": "vlan_20_2",
+      "vlanId": 20,
+      "name": "CCTV An ninh",
+      "purpose": "Camera IP & NVR",
+      "color": "#7c3aed"
+    },
+    {
+      "id": "vlan_30_3",
+      "vlanId": 30,
+      "name": "Wi-Fi Không dây",
+      "purpose": "Access Point Wi-Fi 6",
+      "color": "#16a34a"
+    },
+    {
+      "id": "vlan_99_4",
+      "vlanId": 99,
+      "name": "Quản trị & Server",
+      "purpose": "Server / NAS / Core",
+      "color": "#0891b2"
+    }
+  ],
+  "subnets": [
+    {
+      "id": "sub_10_1",
+      "name": "LAN Office",
+      "cidr": "192.168.10.0/24",
+      "vlanId": 10,
+      "gateway": "192.168.10.1"
+    },
+    {
+      "id": "sub_20_2",
+      "name": "CCTV Security",
+      "cidr": "192.168.20.0/24",
+      "vlanId": 20,
+      "gateway": "192.168.20.1"
+    },
+    {
+      "id": "sub_30_3",
+      "name": "Wireless WiFi",
+      "cidr": "192.168.30.0/24",
+      "vlanId": 30,
+      "gateway": "192.168.30.1"
+    }
+  ],
+  "patchLinks": [],
+  "activeMode": "topology",
+  "activeBuildingId": "bldg_ex_1",
+  "activeFloorId": "fl_ex_1",
+  "settings": {
+    "gridSize": 20,
+    "snapToGrid": true,
+    "measureSnapEnabled": true,
+    "showRulers": true,
+    "showGrid": true,
+    "showPortLabels": true,
+    "showIpAddresses": true,
+    "showCableCodes": true,
+    "showCoverageRadius": true,
+    "unit": "m",
+    "scale": 30,
+    "measurementCalibration": {
+      "schemaVersion": 1,
+      "status": "unverified",
+      "source": "default"
+    },
+    "backgroundColor": "#f8fafc",
+    "isDarkMode": false,
+    "hiddenLayers": [],
+    "lockedLayers": [],
+    "autoLayeringEnabled": false,
+    "guideLines": [],
+    "ipRangeStart": "192.168.10.10",
+    "ipRangeEnd": "192.168.10.250",
+    "ipSubnetMask": "255.255.255.0",
+    "ipGateway": "192.168.10.1",
+    "experienceMode": "advanced",
+    "canvasPerformanceMode": "auto"
+  },
+  "createdAt": "2026-01-01T00:00:00.000Z"
+}
