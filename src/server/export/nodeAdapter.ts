@@ -15,5 +15,5 @@ export async function handleNodeHtmlApi(req: IncomingMessage & {body?: unknown},
     const response = await handleHtmlApi(request,{EXPORT_API_KEY:process.env.EXPORT_API_KEY,EXPORT_MAX_REQUESTS_PER_MIN:process.env.EXPORT_MAX_REQUESTS_PER_MIN});
     res.statusCode=response.status;response.headers.forEach((value,key)=>res.setHeader(key,value));
     res.end(Buffer.from(await response.arrayBuffer()));
-  } catch { res.statusCode=500;res.setHeader('Content-Type','application/json');res.end(JSON.stringify({success:false,error:{code:'EXPORT_FAILED',message:'Lỗi xử lý API.'}})); }
+  } catch (err) { console.error('[html-export-node]', err instanceof Error ? err.name : 'Unknown', err instanceof Error ? err.stack?.split('\n').slice(1, 7).join('\n') : ''); res.statusCode=500;res.setHeader('Content-Type','application/json');res.end(JSON.stringify({success:false,error:{code:'EXPORT_FAILED',message:'Lỗi xử lý API.'}})); }
 }
