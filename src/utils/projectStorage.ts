@@ -432,7 +432,7 @@ export function migrateAndValidateProject(raw: unknown): MigrationResult {
       }
       return true;
     })
-    .map(c => ({
+    .map((c): ProjectState['cables'][number] => ({
       ...c,
       lengthMode: c.lengthMode === 'auto' || c.lengthMode === 'manual' ? c.lengthMode : 'legacy',
       label: typeof c.label === 'string' && c.label.trim().length > 0 ? c.label : undefined,
