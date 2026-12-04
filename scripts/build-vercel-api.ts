@@ -8,8 +8,8 @@ interface ApiEntry {
 }
 
 const API_ENTRIES: ApiEntry[] = [
-  { entryPoint: 'src/server/vercel/exportHtml.ts', outfile: 'api/v1/export/html.js' },
-  { entryPoint: 'src/server/vercel/exportHtml.ts', outfile: 'api/v1/project/validate.js' },
+  // V4 API routes are checked-in TypeScript entry points, built by Vercel itself.
+  // Never generate .js siblings: they would collide with the same routes.
   { entryPoint: 'src/server/vercel/health.ts', outfile: 'api/health.js' },
   { entryPoint: 'src/server/vercel/track.ts', outfile: 'api/track.js' },
   { entryPoint: 'src/server/vercel/geminiChat.ts', outfile: 'api/gemini/chat.js' },
