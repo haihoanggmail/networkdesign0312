@@ -7,7 +7,7 @@
     "api/admin/*.js": {
       "includeFiles": "public/templates/**"
     },
-    "api/v1/**/*.js": {
+    "api/v1/**/*.ts": {
       "includeFiles": "public/assets/viewer-3d-runtime.js"
     }
   },
