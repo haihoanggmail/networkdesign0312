@@ -8,13 +8,14 @@ interface ApiEntry {
 }
 
 const API_ENTRIES: ApiEntry[] = [
-  // V4 API routes are checked-in TypeScript entry points, built by Vercel itself.
-  // Never generate .js siblings: they would collide with the same routes.
+  // V4 endpoints are checked-in JS bundles, regenerated on every build.
   { entryPoint: 'src/server/vercel/health.ts', outfile: 'api/health.js' },
   { entryPoint: 'src/server/vercel/track.ts', outfile: 'api/track.js' },
   { entryPoint: 'src/server/vercel/geminiChat.ts', outfile: 'api/gemini/chat.js' },
   { entryPoint: 'src/server/vercel/adminAuth.ts', outfile: 'api/admin/auth.js' },
-  { entryPoint: 'src/server/vercel/adminTemplates.ts', outfile: 'api/admin/templates.js' }
+  { entryPoint: 'src/server/vercel/adminTemplates.ts', outfile: 'api/admin/templates.js' },
+  { entryPoint: 'src/server/vercel/exportHtml.ts', outfile: 'api/v1/export/html.js' },
+  { entryPoint: 'src/server/vercel/exportHtml.ts', outfile: 'api/v1/project/validate.js' }
 ];
 
 export async function buildVercelApiBundles(rootDir = process.cwd()): Promise<string[]> {
