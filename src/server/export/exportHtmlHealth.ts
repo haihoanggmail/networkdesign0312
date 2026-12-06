@@ -7,6 +7,8 @@ export interface ExportHealthPayload {
   enabled: boolean;
   exporter: 'available' | 'unavailable';
   storageMode: 'google' | 'none';
+  /** Số API Key nạp được từ EXPORT_API_KEYS_JSON (chỉ là con số, không lộ tên/khóa). 0 = JSON sai hoặc khóa < 16 ký tự. */
+  apiKeysLoaded: number;
   googleDrive: 'configured' | 'not_configured' | 'disabled';
   googleSheets: 'configured' | 'not_configured' | 'disabled';
   version: string;
@@ -34,6 +36,7 @@ export async function buildExportHealthPayload(env: NodeJS.ProcessEnv = process.
     service: 'network-export-api',
     enabled: config.enabled,
     storageMode: config.storageMode,
+    apiKeysLoaded: config.clients.length,
     exporter,
     googleDrive: storage,
     googleSheets: storage,
