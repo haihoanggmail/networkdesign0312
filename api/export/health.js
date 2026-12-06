@@ -286,6 +286,7 @@ async function buildExportHealthPayload(env = process.env) {
     service: "network-export-api",
     enabled: config.enabled,
     storageMode: config.storageMode,
+    apiKeysLoaded: config.clients.length,
     exporter,
     googleDrive: storage,
     googleSheets: storage,
