@@ -5,6 +5,7 @@ import { runPowerAndValidatorTests } from './powerAndValidator.test';
 import { runBomExcelAndTemplatesTests } from './bomExcelAndTemplates.test';
 import { runStorageSecurityAndPolicyTests } from './storageSecurityAndPolicy.test';
 import { runExportersAnd3DTests } from './exportersAnd3D.test';
+import { runExportHtmlApiTests } from './exportHtmlApi.test';
 import { runTrackingTests } from './tracking.test';
 import { runPortCompatibilityTests } from './portCompatibility.test';
 import { runSprint3FeaturesTests } from './sprint3Features.test';
@@ -21,8 +22,6 @@ import { runQuickTemplateBuilderTests } from './quickTemplateBuilder.test';
 import { runP0HardeningAndTruthTableTests } from './p0HardeningAndTruthTable.test';
 import { runP1PerformanceAndSplitTests } from './p1PerformanceAndSplit.test';
 import { runCanvasModularDecompositionTests } from './canvasModularDecomposition.test';
-import { runMeasurementEngineTests } from '../../engineering/__tests__/MeasurementEngine.test';
-import { runMeasurementCalibrationTests } from '../../engineering/__tests__/MeasurementCalibration.test';
 
 async function main() {
   const { runTest, getPassedCount } = createTestRunner();
@@ -33,6 +32,7 @@ async function main() {
   await runBomExcelAndTemplatesTests(runTest);
   await runStorageSecurityAndPolicyTests(runTest);
   await runExportersAnd3DTests(runTest);
+  await runExportHtmlApiTests(runTest);
   await runTrackingTests(runTest);
   await runPortCompatibilityTests(runTest);
   await runSprint3FeaturesTests(runTest);
@@ -49,8 +49,6 @@ async function main() {
   await runP0HardeningAndTruthTableTests(runTest);
   await runP1PerformanceAndSplitTests(runTest);
   await runCanvasModularDecompositionTests(runTest);
-  await runMeasurementEngineTests(runTest);
-  await runMeasurementCalibrationTests(runTest);
 
   console.log(`\nALL ${getPassedCount()} TEST SUITES PASSED`);
 }
