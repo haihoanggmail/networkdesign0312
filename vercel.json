@@ -7,8 +7,10 @@
     "api/admin/*.js": {
       "includeFiles": "public/templates/**"
     },
-    "api/v1/**/*.ts": {
-      "includeFiles": "public/assets/viewer-3d-runtime.js"
+    "api/export/*.js": {
+      "includeFiles": "public/assets/viewer-3d-runtime.js",
+      "maxDuration": 60,
+      "memory": 1024
     }
   },
   "rewrites": [

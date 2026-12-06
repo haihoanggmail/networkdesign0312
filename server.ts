@@ -1,10 +1,10 @@
-import { handleNodeHtmlApi } from './src/server/export/nodeAdapter';
 import express from 'express';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { buildHealthPayload, handleChatRequest } from './src/server/chatService';
 import { handleTrackRequest } from './src/server/trackService';
+import { registerExportHtmlRoutes } from './src/server/export/exportHtmlExpress';
 import {
   handleAdminAuthStatus,
   handleAdminDeleteTemplate,
@@ -89,7 +89,8 @@ async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
   app.use(applySecurityHeaders);
-  app.all(['/api/v1/export/html', '/api/v1/project/validate'], (req, res) => { void handleNodeHtmlApi(req,res); });
+  // API xuất HTML: phải đăng ký TRƯỚC express.json() chung để dùng raw parser + giới hạn dung lượng riêng.
+  registerExportHtmlRoutes(app);
   app.use('/api/admin', express.json({ limit: '4mb' }));
   app.use('/api/track', express.text({ type: 'text/plain', limit: '64kb' }));
   app.use((req, res, next) => {

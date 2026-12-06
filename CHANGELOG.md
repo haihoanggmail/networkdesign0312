@@ -2,6 +2,11 @@
 
 Tài liệu này ghi nhận các thay đổi quan trọng của **HACHIHI Network & Electrical Designer** theo chuẩn [Keep a Changelog](https://keepachangelog.com/vi/1.0.0/) và đánh số phiên bản theo [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Thêm
+- `POST /api/export/html` (+ `GET /api/export/health`): xuất HTML Viewer qua API với API Key theo client, Idempotency-Key, lưu JSON gốc + HTML lên Google Drive, nhật ký Google Sheets `API_LOG`, manifest phục hồi (PARTIAL_STORAGE / PENDING_LOG). Xem `docs/export-html-api.md`.
+
 ## [Chưa phát hành - Nhóm CA] - 2026-11-18
 
 ### Sửa lỗi & Độ tin cậy
@@ -55,8 +60,3 @@ Tài liệu này ghi nhận các thay đổi quan trọng của **HACHIHI Networ
 ### Thêm mới
 - Nền tảng thiết kế đa chế độ (8 chế độ Logic, Mặt bằng, Tủ Rack 19", Cáp quang, Camera, Wi-Fi, Hệ thống điện) lưu cục bộ bằng IndexedDB + PWA.
 - Tự động đi tuyến cáp tránh vật cản, tính toán PoE theo switch, kiểm tra kỹ thuật và xuất hồ sơ PDF/DXF/SVG/HTML/Excel.
-
-## V4 Precision & API — source preview
-- API export/validate, shared exporter, provider 3D theo môi trường, test page.
-- Cao độ theo tầng, độ chính xác chiều dài, bảo vệ manual/legacy, giao diện cơ bản mặc định, input kích thước.
-- Xem docs/v4/README_V4.md để biết các thay đổi, giới hạn và kiểm thử. Cần chạy lại build trước triển khai.
