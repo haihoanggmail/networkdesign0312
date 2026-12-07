@@ -618,6 +618,7 @@
             "type": "string",
             "enum": [
               "distance",
+              "object_distance",
               "polyline",
               "area",
               "angle",
@@ -648,6 +649,31 @@
                 },
                 "y": {
                   "type": "number"
+                }
+              }
+            }
+          },
+          "anchors": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "object",
+              "required": [
+                "objectType",
+                "objectId"
+              ],
+              "properties": {
+                "objectType": {
+                  "type": "string",
+                  "enum": [
+                    "node",
+                    "room"
+                  ]
+                },
+                "objectId": {
+                  "type": "string",
+                  "minLength": 1
                 }
               }
             }
@@ -706,6 +732,9 @@
           ]
         },
         "measureSnapEnabled": {
+          "type": "boolean"
+        },
+        "showMeasurements": {
           "type": "boolean"
         },
         "measurementCalibration": {
