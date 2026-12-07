@@ -70,7 +70,7 @@ type QuickAccessBarBaseProps = Omit<React.ComponentProps<typeof QuickAccessBar>,
 
 export const ConnectedQuickAccessBar: React.FC<QuickAccessBarBaseProps> = React.memo(props => {
   const activeTool = useUISelector(s => s.activeTool);
-  return <QuickAccessBar {...props} activeTool={activeTool} />;
+  return <QuickAccessBar {...props} activeTool={activeTool} onSetMeasureMode={uiActions.setMeasureMode} />;
 });
 
 type ViewportControllerBaseProps = Omit<React.ComponentProps<typeof ViewportController>, 'zoom2D'>;
@@ -286,7 +286,7 @@ export const ConnectedNarrowDrawDrawer: React.FC<ConnectedNarrowDrawDrawerProps>
         { id: 'room' as const, label: 'Phòng', shortcut: formatShortcutDisplay(keymap.tool_room), icon: Square },
         { id: 'tray' as const, label: 'Máng cáp', shortcut: formatShortcutDisplay(keymap.tool_tray), icon: Route },
         { id: 'text' as const, label: 'Chữ', shortcut: formatShortcutDisplay(keymap.tool_text), icon: Type },
-        { id: 'measure' as const, label: 'Đo', shortcut: formatShortcutDisplay(keymap.tool_measure), icon: Ruler }
+        { id: 'measure' as const, label: 'Đo lường', shortcut: formatShortcutDisplay(keymap.tool_measure), icon: Ruler }
       ],
       [keymap]
     );
