@@ -66,6 +66,11 @@ export function useCanvasKeyboardShortcuts({
         return;
       }
 
+      if (activeTool === 'measure') {
+        if (e.key === 'Escape') { onEscapeAll(); onSelect('none'); }
+        if (['Delete', 'Backspace', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
+        return;
+      }
       if ((e.key === 'Delete' || e.key === 'Backspace') && !isReadOnlyMode) {
         onDeleteSelected();
       } else if (

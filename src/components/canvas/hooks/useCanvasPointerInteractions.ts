@@ -4,6 +4,7 @@ import {
   DiagramNode,
   MeasurementAnnotation,
   MeasurementToolType,
+  MeasurementObjectAnchor,
   ProjectState,
   RackSide,
   Room,
@@ -15,6 +16,7 @@ import type { CADUnderlaySnapResult } from '../../../cad/geometry/CADUnderlaySna
 import type { CanvasTool } from '../../../store/useProjectStore';
 import type { LastMeasureCapture } from '../../../store/slices/useUIStateSlice';
 import { distancePx } from '../../../engineering/MeasurementEngine';
+import { resolveMeasurementObjectAnchor } from '../../../engineering/MeasurementAnchorResolver';
 import { snapMeasurementPoint } from '../../../engineering/MeasurementSnap';
 import {
   CAMERA_FOV_SCALE_FACTOR,
@@ -334,6 +336,16 @@ export function useCanvasPointerInteractions({
   });
 
   const effectiveMeasureMode: MeasurementToolType = calibrationPickRequest ? 'distance' : measureMode;
+  const measureDownClientRef = useRef<Point2D | null>(null);
+  const pickMeasurementObject = (target: EventTarget | null) => {
+    const element = target instanceof Element ? target.closest('[data-measure-object][data-measure-id]') : null;
+    const objectType = element?.getAttribute('data-measure-object');
+    const objectId = element?.getAttribute('data-measure-id');
+    if (!objectId || (objectType !== 'node' && objectType !== 'room')) return null;
+    const anchor: MeasurementObjectAnchor = { objectType, objectId };
+    const point = resolveMeasurementObjectAnchor({ nodes: visibleNodes, rooms: visibleRooms }, anchor);
+    return point ? { anchor, point } : null;
+  };
 
   useEffect(() => {
     if (activeTool !== 'tray') {
@@ -415,8 +427,9 @@ export function useCanvasPointerInteractions({
     (overridePoints?: Point2D[]) => {
       setMeasureSession(prev => {
         if (!prev) return null;
+        if (prev.toolType === 'object_distance' && (prev.anchors?.length !== 2 || !prev.locked)) return prev;
         const pts = overridePoints ?? prev.points;
-        const minPts = prev.toolType === 'area' ? 3 : 2;
+        const minPts = prev.toolType === 'area' || prev.toolType === 'angle' ? 3 : 2;
         if (pts.length < minPts) return prev;
         emitLockedMeasurementCapture(prev.toolType, pts);
         setCadSnapHit(null);
@@ -449,6 +462,7 @@ export function useCanvasPointerInteractions({
         toolType: measureSession.toolType,
         source: 'network_canvas',
         points: measureSession.points,
+        ...(measureSession.anchors ? { anchors: measureSession.anchors } : {}),
         unit: project.settings.unit || 'm',
         ...(labelPrefix && labelPrefix.trim() ? { labelPrefix: labelPrefix.trim() } : {})
       });
@@ -647,6 +661,20 @@ export function useCanvasPointerInteractions({
     currentMouseCanvasRef.current = canvasCoord;
 
     if (activeTool === 'measure') {
+      measureDownClientRef.current = { x: e.clientX, y: e.clientY };
+      if (effectiveMeasureMode === 'object_distance') {
+        const hit = pickMeasurementObject(e.target);
+        if (!hit) return;
+        const first = measureSession && !measureSession.locked && measureSession.toolType === effectiveMeasureMode ? measureSession : null;
+        if (!first) {
+          setMeasureSession({ toolType: effectiveMeasureMode, points: [hit.point], current: hit.point, locked: false, anchors: [hit.anchor], objectPreviewValid: false });
+        } else if (first.anchors?.[0] && (first.anchors[0].objectId !== hit.anchor.objectId || first.anchors[0].objectType !== hit.anchor.objectType)) {
+          const finalPts = [first.points[0], hit.point];
+          setMeasureSession({ ...first, points: finalPts, current: hit.point, locked: true, anchors: [first.anchors[0], hit.anchor] });
+          emitLockedMeasurementCapture(effectiveMeasureMode, finalPts);
+        }
+        return;
+      }
       const activeAnchor =
         e.shiftKey && measureSession && !measureSession.locked && measureSession.points.length > 0
           ? measureSession.points[measureSession.points.length - 1]
@@ -686,7 +714,7 @@ export function useCanvasPointerInteractions({
           }
           return;
         }
-        if (!lastPt || distancePx(lastPt, pt) > 2) {
+        if (!lastPt || distancePx(lastPt, pt) > 1e-9) {
           setMeasureSession({
             ...measureSession,
             points: [...measureSession.points, pt],
@@ -699,7 +727,7 @@ export function useCanvasPointerInteractions({
 
       if (effectiveMeasureMode === 'angle') {
         const lastPt = measureSession.points[measureSession.points.length - 1];
-        if (lastPt && distancePx(lastPt, pt) < 2) return;
+        if (lastPt && distancePx(lastPt, pt) <= 1e-9) return;
         const nextPts = [...measureSession.points, pt];
         if (nextPts.length >= 3) {
           const finalPts = nextPts.slice(0, 3);
@@ -725,7 +753,7 @@ export function useCanvasPointerInteractions({
 
       // 2-point modes click-click completion (distance, x_delta, y_delta, dimension)
       const startPt = measureSession.points[0];
-      if (distancePx(startPt, pt) >= 6) {
+      if (distancePx(startPt, pt) > 1e-9) {
         const finalPts = [startPt, pt];
         setMeasureSession({
           toolType: effectiveMeasureMode,
@@ -892,6 +920,13 @@ export function useCanvasPointerInteractions({
     }
 
     if (activeTool === 'measure') {
+      if (effectiveMeasureMode === 'object_distance') {
+        const hit = pickMeasurementObject(e.target);
+        if (measureSession && !measureSession.locked) {
+          setMeasureSession(prev => prev && !prev.locked ? { ...prev, current: hit?.point ?? prev.points[0], objectPreviewValid: Boolean(hit && (hit.anchor.objectId !== prev.anchors?.[0]?.objectId || hit.anchor.objectType !== prev.anchors?.[0]?.objectType)) } : prev);
+        }
+        return;
+      }
       const orthoAnchor =
         e.shiftKey && measureSession && !measureSession.locked && measureSession.points.length > 0
           ? measureSession.points[measureSession.points.length - 1]
@@ -1223,9 +1258,13 @@ export function useCanvasPointerInteractions({
 
     if (isPanning) {
       setIsPanning(false);
+      measureDownClientRef.current = null;
+      if (activeTool === 'measure') return;
     }
 
-    if (measureSession && !measureSession.locked) {
+    const measureDownClient = measureDownClientRef.current;
+    measureDownClientRef.current = null;
+    if (activeTool === 'measure' && measureSession && !measureSession.locked) {
       const isTwoPointTool =
         measureSession.toolType === 'distance' ||
         measureSession.toolType === 'x_delta' ||
@@ -1237,7 +1276,7 @@ export function useCanvasPointerInteractions({
         const finalPt = snapRes.point;
         const distPx = distancePx(startPt, finalPt);
         // Drag-to-measure commits on pointer up if dragged >= 12px; quick click stays open for second click
-        if (distPx >= 12) {
+        if (measureDownClient && Math.hypot(clientX - measureDownClient.x, clientY - measureDownClient.y) >= 12 && distPx > 1e-9) {
           const finalPts = [startPt, finalPt];
           setMeasureSession({
             toolType: measureSession.toolType,
@@ -1435,7 +1474,7 @@ export function useCanvasPointerInteractions({
 
   const handleNodeClick = useCallback(
     (e: React.MouseEvent | React.PointerEvent, node: DiagramNode) => {
-      if (activeTool === 'pan' || activeTool === 'text') return;
+      if (activeTool === 'pan' || activeTool === 'text' || activeTool === 'measure') return;
       e.stopPropagation();
 
       if (!isReadOnlyMode && connectingSource) {
@@ -1496,7 +1535,7 @@ export function useCanvasPointerInteractions({
 
   const handleNodePointerDown = useCallback(
     (e: React.PointerEvent, node: DiagramNode) => {
-      if (activeTool === 'pan' || activeTool === 'text') return;
+      if (activeTool === 'pan' || activeTool === 'text' || activeTool === 'measure') return;
       if (e.pointerType === 'touch' && touchPointersRef.current.size >= 2) return;
       e.stopPropagation();
       const isPrimary = e.pointerType !== 'mouse' || e.button === 0;
