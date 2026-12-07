@@ -112,6 +112,14 @@ export async function handleExportHtmlRequest(
       throw new ExportApiError(404, 'API_DISABLED', 'API xuất HTML chưa được bật.');
     }
 
+    if (config.clients.length === 0) {
+      // Chỉ ghi log máy chủ (xem Vercel Logs); không tiết lộ cho client bên ngoài.
+      log({
+        event: 'export_html_config_error',
+        request_id: requestId,
+        message: 'Không nạp được API Key nào: kiểm tra EXPORT_API_KEYS_JSON (JSON hợp lệ, khóa >= 16 ký tự) hoặc EXPORT_API_KEY.'
+      });
+    }
     client = authenticateClient(header(req.headers, 'authorization'), config.clients);
     releaseSlot = acquireExportSlot(client.clientId, client.rateLimit, config.maxConcurrent);
 

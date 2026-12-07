@@ -21,15 +21,54 @@ function toPositiveInt(raw: string | undefined, fallback: number, min = 1): numb
  *   "ODOO_PRODUCTION": "sha256:<hex>"                      (khuyến nghị — không giữ khóa gốc trong env)
  *   "ODOO_PRODUCTION": { "key"|"hash": "...", "enabled": false, "rateLimit": 10, "allowedScopes": ["2d"] }
  */
+/**
+ * Chuẩn hóa chuỗi cấu hình người dùng hay dán sai vào bảng Environment Variables:
+ * BOM, tiền tố `TEN_BIEN=`, dấu nháy cong, bọc thêm nháy đơn/kép, JSON bị escape, hoặc thiếu nháy `{A:khoa}`.
+ */
+export function parseLooseJsonObject(raw: string): Record<string, unknown> | null {
+  let text = raw.replace(/^\uFEFF/, '').trim();
+  text = text.replace(/^[A-Z][A-Z0-9_]*\s*=\s*/, '');
+  text = text.replace(/[\u201C\u201D]/g, '"').replace(/[\u2018\u2019]/g, "'");
+
+  const tryParse = (t: string): unknown => {
+    try {
+      return JSON.parse(t);
+    } catch {
+      return undefined;
+    }
+  };
+  const unwrap = (value: unknown): Record<string, unknown> | null => {
+    let v = value;
+    for (let i = 0; i < 2 && typeof v === 'string'; i += 1) v = tryParse(v.trim());
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+  };
+
+  const direct = unwrap(tryParse(text));
+  if (direct) return direct;
+
+  // Bị bọc thêm một cặp nháy ở ngoài: '{"A":"b"}' hoặc "{"A":"b"}"
+  const q = text[0];
+  if ((q === "'" || q === '"') && text.length > 1 && text[text.length - 1] === q) {
+    const inner = unwrap(tryParse(text.slice(1, -1).trim()));
+    if (inner) return inner;
+  }
+
+  // Thiếu dấu nháy: {LOCAL:khoa-dai} hoặc {'LOCAL':'khoa-dai'}
+  if (text.startsWith('{') && text.endsWith('}')) {
+    const out: Record<string, unknown> = {};
+    for (const part of text.slice(1, -1).split(',')) {
+      const m = /^\s*["']?([A-Za-z0-9_.-]+)["']?\s*:\s*["']?([^"'\s]+)["']?\s*$/.exec(part);
+      if (m) out[m[1]] = m[2];
+    }
+    if (Object.keys(out).length > 0) return out;
+  }
+  return null;
+}
+
 export function parseApiClients(rawJson: string | undefined, defaultRateLimit: number): ExportApiClient[] {
   if (!rawJson || !rawJson.trim()) return [];
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(rawJson);
-  } catch {
-    return [];
-  }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return [];
+  const parsed = parseLooseJsonObject(rawJson);
+  if (!parsed) return [];
 
   const clients: ExportApiClient[] = [];
   for (const [clientId, entry] of Object.entries(parsed as Record<string, unknown>)) {
@@ -74,6 +113,22 @@ export function parseApiClients(rawJson: string | undefined, defaultRateLimit: n
   return clients;
 }
 
+/** EXPORT_API_KEYS_JSON (nhiều client) hoặc EXPORT_API_KEY (một khóa duy nhất, cách đơn giản nhất). */
+function loadClients(env: NodeJS.ProcessEnv, defaultRateLimit: number): ExportApiClient[] {
+  const clients = parseApiClients(env.EXPORT_API_KEYS_JSON, defaultRateLimit);
+  const single = (env.EXPORT_API_KEY || '').trim().replace(/^["']|["']$/g, '');
+  if (single.length >= 16 && !clients.some(c => c.clientId === 'DEFAULT')) {
+    clients.push({
+      clientId: 'DEFAULT',
+      apiKeyHash: sha256Hex(single),
+      enabled: true,
+      rateLimit: defaultRateLimit,
+      allowedScopes: ALL_SCOPES
+    });
+  }
+  return clients;
+}
+
 export function loadExportApiConfig(env: NodeJS.ProcessEnv = process.env): ExportApiConfig {
   const defaultRateLimit = toPositiveInt(env.EXPORT_API_RATE_LIMIT, 30);
   const onVercel = Boolean(env.VERCEL);
@@ -81,7 +136,7 @@ export function loadExportApiConfig(env: NodeJS.ProcessEnv = process.env): Expor
     enabled: (env.EXPORT_API_ENABLED || '').trim().toLowerCase() === 'true',
     // Mặc định 'google' (đúng đặc tả: chỉ báo thành công khi đã lưu Drive + ghi Sheets). 'none' phải bật chủ động.
     storageMode: (env.EXPORT_API_STORAGE_MODE || '').trim().toLowerCase() === 'none' ? 'none' : 'google',
-    clients: parseApiClients(env.EXPORT_API_KEYS_JSON, defaultRateLimit),
+    clients: loadClients(env, defaultRateLimit),
     maxBodyBytes: toPositiveInt(env.EXPORT_API_MAX_BODY_BYTES, 10 * 1024 * 1024),
     maxHtmlBytes: toPositiveInt(env.EXPORT_API_MAX_HTML_BYTES, 40 * 1024 * 1024),
     defaultRateLimit,
