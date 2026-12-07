@@ -1,3 +1,4 @@
+import { resolveMeasurementAnnotation } from '../engineering/MeasurementAnchorResolver';
 import { ProjectState } from '../types/infrastructure';
 import { computeCablePath, computeCableBundleLayout, resolveCableLabelTransform } from './cableRouting';
 import {
@@ -252,11 +253,13 @@ export function computePureDiagramBounds(
     });
   }
 
-  if (!hiddenLayers.has('labels')) {
+  if (project.settings.showMeasurements !== false) {
     (project.measurements || []).forEach(m => {
       if (m.hidden) return;
       if (activeFloorFilter && m.floorId && m.floorId !== activeFloorFilter) return;
-      (m.points || []).forEach(pt => {
+      const resolved = resolveMeasurementAnnotation(project, m);
+      if (resolved.missing) return;
+      resolved.points.forEach(pt => {
         minX = Math.min(minX, pt.x - 24);
         minY = Math.min(minY, pt.y - 28);
         maxX = Math.max(maxX, pt.x + 24);
@@ -887,7 +890,7 @@ export function generatePureSvgMarkup(
     parts.push(`</g>`);
   }
 
-  if (!hideLabels) {
+  if (project.settings.showMeasurements !== false) {
     const activeMeasurements = (project.measurements || []).filter(
       m => !m.hidden && (!activeFloorFilter || !m.floorId || m.floorId === activeFloorFilter)
     );
@@ -895,7 +898,9 @@ export function generatePureSvgMarkup(
       const measureCtx = deriveProjectMeasurementContext(project);
       parts.push(`<g data-layer="measurements" class="svg-measurements">`);
       for (const m of activeMeasurements) {
-        const pts = m.points || [];
+        const resolved = resolveMeasurementAnnotation(project, m);
+        if (resolved.missing) continue;
+        const pts = resolved.points;
         if (pts.length < 2) continue;
         const result = measureAnnotation(
           {
@@ -1039,6 +1044,11 @@ export function generatePureSvgMarkup(
           parts.push(`<line x1="${p0.x}" y1="${p0.y}" x2="${p1.x}" y2="${p1.y}" stroke="${strokeColor}" stroke-width="1.8" />`);
           parts.push(`<line x1="${(p0.x - nx * tickLen).toFixed(1)}" y1="${(p0.y - ny * tickLen).toFixed(1)}" x2="${(p0.x + nx * tickLen).toFixed(1)}" y2="${(p0.y + ny * tickLen).toFixed(1)}" stroke="${strokeColor}" stroke-width="1.8" />`);
           parts.push(`<line x1="${(p1.x - nx * tickLen).toFixed(1)}" y1="${(p1.y - ny * tickLen).toFixed(1)}" x2="${(p1.x + nx * tickLen).toFixed(1)}" y2="${(p1.y + ny * tickLen).toFixed(1)}" stroke="${strokeColor}" stroke-width="1.8" />`);
+          if (distPx > 1e-9) {
+            const arrow = Math.min(8, distPx / 3);
+            const ux = dx / distPx, uy = dy / distPx;
+            parts.push(`<path d="M ${p0.x + ux * arrow + nx * arrow / 2} ${p0.y + uy * arrow + ny * arrow / 2} L ${p0.x} ${p0.y} L ${p0.x + ux * arrow - nx * arrow / 2} ${p0.y + uy * arrow - ny * arrow / 2} M ${p1.x - ux * arrow + nx * arrow / 2} ${p1.y - uy * arrow + ny * arrow / 2} L ${p1.x} ${p1.y} L ${p1.x - ux * arrow - nx * arrow / 2} ${p1.y - uy * arrow - ny * arrow / 2}" stroke="${strokeColor}" stroke-width="1.8" fill="none" />`);
+          }
           parts.push(`<circle cx="${p0.x}" cy="${p0.y}" r="3" fill="${strokeColor}" />`);
           parts.push(`<circle cx="${p1.x}" cy="${p1.y}" r="3" fill="${strokeColor}" />`);
         }

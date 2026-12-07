@@ -57,6 +57,7 @@ export const DEFAULT_CANVAS_SETTINGS: CanvasSettings = {
   gridSize: 20,
   snapToGrid: true,
   measureSnapEnabled: true,
+  showMeasurements: true,
   showRulers: true,
   showGrid: true,
   showPortLabels: true,
@@ -587,6 +588,7 @@ export function migrateAndValidateProject(raw: unknown): MigrationResult {
     ...DEFAULT_CANVAS_SETTINGS,
     ...rawSettings,
     scale: normalizedScale,
+    showMeasurements: rawSettings.showMeasurements !== false,
     measureSnapEnabled:
       typeof rawSettings.measureSnapEnabled === 'boolean' ? rawSettings.measureSnapEnabled : true,
     measurementCalibration: normalizedCalibration,
@@ -695,6 +697,10 @@ export function migrateAndValidateProject(raw: unknown): MigrationResult {
             toolType: m.toolType as MeasurementToolType,
             source,
             points: pts,
+            ...(m.toolType === 'object_distance' && Array.isArray(m.anchors) && m.anchors.length === 2 &&
+                m.anchors.every(a => isPlainRecord(a) && (a.objectType === 'node' || a.objectType === 'room') && typeof a.objectId === 'string' && a.objectId.length > 0)
+              ? { anchors: m.anchors.map(a => ({ objectType: a.objectType as 'node' | 'room', objectId: String(a.objectId) })) }
+              : {}),
             ...(offsetPoint ? { offsetPoint } : {}),
             unit,
             ...(typeof m.labelPrefix === 'string' && m.labelPrefix.trim()

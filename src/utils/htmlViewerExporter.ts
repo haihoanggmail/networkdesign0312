@@ -170,11 +170,12 @@ export function generateStandaloneViewerHtml(
       ].join('')
     : '';
 
+  const measurementViewerProject: ProjectState = { ...project, settings: { ...project.settings, showMeasurements: true } };
   let initialSvgMarkup = '';
   const view2dTemplates: string[] = [];
   for (const modeId of view2dModes) {
     const modeProject: ProjectState =
-      modeId === project.activeMode ? project : { ...project, activeMode: modeId };
+      modeId === project.activeMode ? measurementViewerProject : { ...measurementViewerProject, activeMode: modeId };
     if (hasMultiFloors) {
       const allSvg = generateCompositeBuildingSvgMarkup(modeProject, {
         darkTheme: false,
@@ -214,7 +215,7 @@ export function generateStandaloneViewerHtml(
   }
   const svgMarkup =
     initialSvgMarkup ||
-    generatePureSvgMarkup(project, { darkTheme: false, includeTitleBlock: true });
+    generatePureSvgMarkup(measurementViewerProject, { darkTheme: false, includeTitleBlock: true });
   const floor2dTemplatesHtml = view2dTemplates.join('\n');
 
   const deviceRowsHtml = assets
@@ -798,6 +799,7 @@ export function generateStandaloneViewerHtml(
     <div class="btn-group">
       <button type="button" id="tab3D" ${contentScope === '2d' ? 'disabled hidden' : ''} class="${startIn3D ? 'active' : ''}">Không gian 3D</button>
       <button type="button" id="tabDiag" class="${startIn3D ? '' : 'active'}">Sơ đồ 2D</button>
+      <button type="button" id="btnToggleMeasurements">Kích thước</button>
       <button type="button" id="tabDevices">Thiết bị (${assets.length})</button>
       <button type="button" id="tabCables">Cáp nối (${project.cables.length})</button>
       <span class="divider"></span>
@@ -961,7 +963,8 @@ export function generateStandaloneViewerHtml(
       var view3dEl = document.getElementById('view3D');
 
       var globalState = {
-        isDark: Boolean(baseProject.settings && baseProject.settings.isDarkMode)
+        isDark: Boolean(baseProject.settings && baseProject.settings.isDarkMode),
+        showMeasurements: !baseProject.settings || baseProject.settings.showMeasurements !== false
       };
 
       var onThemeChanged = null;
@@ -988,6 +991,16 @@ export function generateStandaloneViewerHtml(
 
       // --- Collapsible Global Bars (Header, Toolbar, Footer, HUDs) ---
       var viewer3d = null;
+      function syncMeasurementVisibility(){
+        var items = document.querySelectorAll('#stage [data-layer="measurements"]');
+        for(var i=0;i<items.length;i++) items[i].style.display = globalState.showMeasurements ? '' : 'none';
+        var btn = document.getElementById('btnToggleMeasurements');
+        if(btn){ btn.textContent = globalState.showMeasurements ? 'Ẩn kích thước' : 'Hiện kích thước'; btn.setAttribute('aria-pressed', String(globalState.showMeasurements)); }
+        if(viewer3d && viewer3d.setMeasurementsVisible) viewer3d.setMeasurementsVisible(globalState.showMeasurements);
+      }
+      var btnMeasurements = document.getElementById('btnToggleMeasurements');
+      if(btnMeasurements) btnMeasurements.onclick = function(){ globalState.showMeasurements = !globalState.showMeasurements; syncMeasurementVisibility(); };
+      syncMeasurementVisibility();
       function triggerResize(){
         if(viewer3d) viewer3d.resize();
       }
@@ -1167,6 +1180,7 @@ export function generateStandaloneViewerHtml(
           scale = 1; tx = 0; ty = 0; apply2d();
         }
         applyFloorLayerVisibility(fid);
+        syncMeasurementVisibility();
       }
 
       function setActiveViewerFloor(fid){
@@ -1607,7 +1621,7 @@ export function generateStandaloneViewerHtml(
 
           var projForBuild = Object.assign({}, baseProject, {
             activeFloorId: state.activeFloorId || baseProject.activeFloorId,
-            settings: Object.assign({}, baseProject.settings || {}, { isDarkMode: globalState.isDark })
+            settings: Object.assign({}, baseProject.settings || {}, { isDarkMode: globalState.isDark, showMeasurements: globalState.showMeasurements })
           });
 
           var effShadow = state.shadowsEnabled && !isSoftwareGl;
@@ -1980,6 +1994,11 @@ export function generateStandaloneViewerHtml(
         window.addEventListener('keydown', onKeyDownHandler);
 
         viewer3d = {
+          setMeasurementsVisible: function(visible){
+            var group = worldRoot.getObjectByName('hachihi_measurements');
+            if(group) group.visible = visible;
+            requestRender();
+          },
           resize: function(){
             if(isDisposed || !renderer || view3dEl.classList.contains('hidden')) return;
             var nw = host.clientWidth || 800;
