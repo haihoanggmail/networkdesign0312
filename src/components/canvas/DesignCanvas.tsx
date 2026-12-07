@@ -30,6 +30,7 @@ import { CanvasGuideOverlay } from './CanvasGuideOverlay';
 import { CanvasWorldBackdrop } from './CanvasWorldBackdrop';
 import { CanvasInteractiveOverlays } from './CanvasInteractiveOverlays';
 import { MeasurementToolbar } from './MeasurementToolbar';
+import { MeasurementEditPanel } from './MeasurementEditPanel';
 import { RackSubDeviceTooltip } from './RackSubDeviceTooltip';
 import type { CADDocument } from '../../cad/core/CADTypes';
 import { useCanvasViewport, useCulledViewportEntities } from './hooks/useCanvasViewport';
@@ -208,6 +209,10 @@ const DesignCanvasComponent: React.FC<DesignCanvasProps> = ({
   onDuplicateRoom
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [selectedMeasurementId, setSelectedMeasurementId] = useState<string | null>(null);
+  const [editingMeasurementId, setEditingMeasurementId] = useState<string | null>(null);
+  const editingMeasurement = (project.measurements || []).find(m => m.id === editingMeasurementId);
+  React.useEffect(() => { setSelectedMeasurementId(null); setEditingMeasurementId(null); }, [activeTool, project.activeFloorId, isReadOnlyMode]);
   const bgFileInputRef = useRef<HTMLInputElement>(null);
   const cadUnderlayCanvasRef = useRef<HTMLCanvasElement>(null);
   const [internalShowBgMenu, setInternalShowBgMenu] = useState(false);
@@ -423,6 +428,8 @@ const DesignCanvasComponent: React.FC<DesignCanvasProps> = ({
     <div
       ref={containerRef}
       onPointerDownCapture={e => {
+        if (e.target instanceof Element && e.target.closest('[data-measure-panel], [data-measure-action="edit"]')) return;
+        if (activeTool === 'select') { setSelectedMeasurementId(null); setEditingMeasurementId(null); }
         pointer.handlePointerDownCapture(e);
         if (activeTool === 'measure' && isDrawingHit(e.target)) {
           e.stopPropagation();
@@ -434,8 +441,8 @@ const DesignCanvasComponent: React.FC<DesignCanvasProps> = ({
       onContextMenuCapture={e => {
         if (activeTool === 'measure' && isDrawingHit(e.target)) { e.preventDefault(); e.stopPropagation(); }
       }}
-      onPointerUpCapture={pointer.handlePointerUpCapture}
-      onPointerCancelCapture={pointer.handlePointerUpCapture}
+      onPointerUpCapture={e => { if (!(e.target instanceof Element && e.target.closest('[data-measure-panel], [data-measure-action="edit"]'))) pointer.handlePointerUpCapture(e); }}
+      onPointerCancelCapture={e => { if (!(e.target instanceof Element && e.target.closest('[data-measure-panel], [data-measure-action="edit"]'))) pointer.handlePointerUpCapture(e); }}
       onPointerDown={pointer.handlePointerDown}
       onPointerMove={pointer.handlePointerMove}
       onPointerUp={pointer.handlePointerUp}
@@ -736,6 +743,10 @@ const DesignCanvasComponent: React.FC<DesignCanvasProps> = ({
             onSetCameraFovSession={pointer.setCameraFovSession}
             onSetRotationDragSession={pointer.setRotationDragSession}
             onDeleteMeasurementAnnotation={onDeleteMeasurementAnnotation}
+            onUpdateMeasurementAnnotation={onUpdateMeasurementAnnotation}
+            selectedMeasurementId={selectedMeasurementId}
+            onSelectMeasurement={id => { onSelect('canvas'); setSelectedMeasurementId(id); }}
+            onEditMeasurement={id => { onSelect('canvas'); setSelectedMeasurementId(id); setEditingMeasurementId(id); }}
           />
         </g>
       </svg>
@@ -918,6 +929,10 @@ const DesignCanvasComponent: React.FC<DesignCanvasProps> = ({
         </div>
       )}
 
+      {activeTool === 'select' && !isReadOnlyMode && editingMeasurement && onUpdateMeasurementAnnotation && (
+        <MeasurementEditPanel key={editingMeasurement.id} annotation={editingMeasurement} project={project} cadDocument={cadUnderlayDoc}
+          onUpdate={onUpdateMeasurementAnnotation} onDelete={onDeleteMeasurementAnnotation} onClose={() => setEditingMeasurementId(null)} />
+      )}
       {activeTool === 'measure' && (
         <MeasurementToolbar
           project={project}

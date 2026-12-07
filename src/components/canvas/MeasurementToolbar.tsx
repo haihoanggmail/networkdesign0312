@@ -22,6 +22,7 @@ import {
 } from '../../engineering/MeasurementEngine';
 import type { MeasureSessionState } from './canvasTypes';
 import { resolveMeasurementAnnotation } from '../../engineering/MeasurementAnchorResolver';
+import { MeasurementFloatingPanel } from './MeasurementFloatingPanel';
 import { MeasurementStatusBadge } from './MeasurementStatusBadge';
 
 export interface MeasurementToolbarProps {
@@ -122,12 +123,7 @@ export const MeasurementToolbar: React.FC<MeasurementToolbarProps> = ({
     Boolean(measureSession?.locked && onUseForCalibration && measureSession.toolType === 'distance' && measureSession.points.length === 2 && Math.hypot(measureSession.points[1].x - measureSession.points[0].x, measureSession.points[1].y - measureSession.points[0].y) > 0);
 
   return (
-    <div
-      data-testid="measurement-toolbar"
-      onPointerDown={e => e.stopPropagation()}
-      onClick={e => e.stopPropagation()}
-      className="absolute top-3 left-1/2 -translate-x-1/2 z-30 max-w-[min(94vw,820px)] flex flex-col gap-1.5 px-3 py-2 rounded-xl bg-slate-900/95 text-white shadow-xl border border-slate-700/90 backdrop-blur-sm no-print"
-    >
+    <MeasurementFloatingPanel title="Đo lường" summary={liveSummary?.primaryLabel || activeModeMeta.label} onClose={onExitMeasure} testId="measurement-toolbar">
       {calibrationPickRequest && (
         <div className="flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-blue-600/25 border border-blue-400/50 text-[11px] text-blue-100">
           <span className="flex items-center gap-1.5 font-medium">
@@ -283,6 +279,6 @@ export const MeasurementToolbar: React.FC<MeasurementToolbarProps> = ({
           </div>;
         })}
       </div>}
-    </div>
+    </MeasurementFloatingPanel>
   );
 };

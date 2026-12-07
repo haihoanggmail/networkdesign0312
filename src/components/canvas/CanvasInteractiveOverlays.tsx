@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
+import { getLinearMeasurementSegment, resolveMeasurementPlacement } from '../../engineering/MeasurementPlacement';
 import type { Point2D } from '../../cad/core/CADTypes';
 import type { CADDocument } from '../../cad/core/CADTypes';
 import type {
@@ -73,6 +74,10 @@ export interface CanvasInteractiveOverlaysProps {
   onSetCameraFovSession: React.Dispatch<React.SetStateAction<CameraFovSessionState | null>>;
   onSetRotationDragSession: React.Dispatch<React.SetStateAction<RotationDragSessionState | null>>;
   onDeleteMeasurementAnnotation?: (id: string) => void;
+  onUpdateMeasurementAnnotation?: (id: string, partial: Partial<MeasurementAnnotation>) => void;
+  selectedMeasurementId?: string | null;
+  onSelectMeasurement?: (id: string) => void;
+  onEditMeasurement?: (id: string) => void;
 }
 
 function getMeasurePalette(confidence: MeasurementConfidence) {
@@ -141,8 +146,26 @@ const CanvasInteractiveOverlaysComponent: React.FC<CanvasInteractiveOverlaysProp
   onSetWifiResizeSession,
   onSetCameraFovSession,
   onSetRotationDragSession,
-  onDeleteMeasurementAnnotation
+  onDeleteMeasurementAnnotation,
+  onUpdateMeasurementAnnotation,
+  selectedMeasurementId,
+  onSelectMeasurement,
+  onEditMeasurement
 }) => {
+  const dragRef = useRef<{ id: string; pointerId: number; start: Point2D; origin: Point2D; clientX: number; clientY: number; moved: boolean } | null>(null);
+  const [dragPreview, setDragPreview] = useState<{ id: string; point: Point2D } | null>(null);
+  const worldPoint = (e: React.PointerEvent<SVGGElement>): Point2D | null => {
+    const svg = e.currentTarget.ownerSVGElement;
+    const matrix = e.currentTarget.getScreenCTM();
+    if (!svg || !matrix) return null;
+    try {
+      const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+      const world = p.matrixTransform(matrix.inverse());
+      return Number.isFinite(world.x) && Number.isFinite(world.y) ? { x: world.x, y: world.y } : null;
+    } catch { return null; }
+  };
+  const cancelDrag = () => { dragRef.current = null; setDragPreview(null); };
+  React.useEffect(() => { cancelDrag(); }, [activeTool, project.activeFloorId, isReadOnlyMode]);
   const measureCtx = deriveProjectMeasurementContext(project, cadUnderlayDoc);
   const savedMeasurements = (project.measurements || []).filter(
     m => !m.hidden && (!m.floorId || m.floorId === project.activeFloorId)
@@ -157,8 +180,9 @@ const CanvasInteractiveOverlaysComponent: React.FC<CanvasInteractiveOverlaysProp
     labelPrefix?: string;
     isDraft: boolean;
     annotationId?: string;
+    annotation?: MeasurementAnnotation;
   }) => {
-    const { key, toolType, points, unit, labelPrefix, isDraft, annotationId } = params;
+    const { key, toolType, points, unit, labelPrefix, isDraft, annotationId, annotation } = params;
     if (points.length < 2) {
       if (points.length === 1 && isDraft) {
         return (
@@ -510,6 +534,30 @@ const CanvasInteractiveOverlaysComponent: React.FC<CanvasInteractiveOverlaysProp
       );
     }
 
+    const offset = annotation && dragPreview?.id === annotation.id ? dragPreview.point : annotation?.offsetPoint;
+    const placement = resolveMeasurementPlacement(toolType, points, offset);
+    const segment = getLinearMeasurementSegment(toolType, points);
+    if (placement) {
+      const originalLabel = { x: labelX, y: labelY };
+      labelX = placement.label.x;
+      labelY = placement.label.y;
+      if (placement.line) {
+        const { a, sourceEnd, start, finish, ux, uy, nx, ny, length } = placement.line;
+        const arrow = Math.min(8 * invZMeasure, length / 3);
+        geometryNodes = <>
+          <line x1={a.x} y1={a.y} x2={start.x} y2={start.y} stroke={palette.stroke} strokeWidth={1.2 * invZMeasure} />
+          <line x1={sourceEnd.x} y1={sourceEnd.y} x2={finish.x} y2={finish.y} stroke={palette.stroke} strokeWidth={1.2 * invZMeasure} />
+          <line x1={start.x} y1={start.y} x2={finish.x} y2={finish.y} stroke={palette.stroke} strokeWidth={strokeW} />
+          <path d={`M ${start.x + ux * arrow + nx * arrow / 2} ${start.y + uy * arrow + ny * arrow / 2} L ${start.x} ${start.y} L ${start.x + ux * arrow - nx * arrow / 2} ${start.y + uy * arrow - ny * arrow / 2} M ${finish.x - ux * arrow + nx * arrow / 2} ${finish.y - uy * arrow + ny * arrow / 2} L ${finish.x} ${finish.y} L ${finish.x - ux * arrow - nx * arrow / 2} ${finish.y - uy * arrow - ny * arrow / 2}`} stroke={palette.stroke} strokeWidth={strokeW} fill="none" />
+        </>;
+      } else {
+        geometryNodes = <>{geometryNodes}<line x1={originalLabel.x} y1={originalLabel.y} x2={labelX} y2={labelY} stroke={palette.stroke} strokeDasharray="4 3" strokeWidth={invZMeasure} /></>;
+      }
+    }
+    const selectable = Boolean(annotation && activeTool === 'select' && !isReadOnlyMode && onUpdateMeasurementAnnotation);
+    const selected = selectable && annotation?.id === selectedMeasurementId;
+    const canDrag = selectable && !annotation?.locked;
+    const hitLine = placement?.line ? { a: placement.line.start, b: placement.line.finish } : segment ? { a: segment.a, b: segment.end } : undefined;
     const showSecondary = Boolean(secondaryText);
     const maxLineChars = Math.max(result.primaryLabel.length, showSecondary ? secondaryText.length : 0);
     const badgeW = Math.max(64 * invZMeasure, (maxLineChars * 6.5 + 18) * invZMeasure);
@@ -517,9 +565,50 @@ const CanvasInteractiveOverlaysComponent: React.FC<CanvasInteractiveOverlaysProp
     const canDelete = Boolean(!isDraft && annotationId && activeTool === 'measure' && !isReadOnlyMode && onDeleteMeasurementAnnotation);
 
     return (
-      <g key={key} className="pointer-events-none">
+      <g key={key} className="pointer-events-none"
+        data-measure-action={selectable ? 'edit' : undefined}
+        data-measurement-id={annotation?.id}
+        onPointerDown={selectable ? e => {
+          if (e.button !== 0 || !annotation) return;
+          e.stopPropagation();
+          onSelectMeasurement?.(annotation.id);
+          if (!canDrag) { onEditMeasurement?.(annotation.id); return; }
+          const start = worldPoint(e);
+          if (!start) return;
+          const origin = placement?.label || { x: labelX, y: labelY };
+          dragRef.current = { id: annotation.id, pointerId: e.pointerId, start, origin, clientX: e.clientX, clientY: e.clientY, moved: false };
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } : undefined}
+        onPointerMove={selectable ? e => {
+          const drag = dragRef.current;
+          if (!drag || drag.id !== annotation?.id || drag.pointerId !== e.pointerId) return;
+          e.stopPropagation();
+          const p = worldPoint(e);
+          if (!p) return;
+          if (!drag.moved && Math.hypot(e.clientX - drag.clientX, e.clientY - drag.clientY) < 3) return;
+          drag.moved = true;
+          setDragPreview({ id: drag.id, point: { x: drag.origin.x + p.x - drag.start.x, y: drag.origin.y + p.y - drag.start.y } });
+        } : undefined}
+        onPointerUp={selectable ? e => {
+          const drag = dragRef.current;
+          if (!drag || drag.id !== annotation?.id || drag.pointerId !== e.pointerId) return;
+          e.stopPropagation();
+          const p = worldPoint(e);
+          cancelDrag();
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+          if (p && drag.moved && !annotation?.locked) onUpdateMeasurementAnnotation?.(drag.id, { offsetPoint: { x: drag.origin.x + p.x - drag.start.x, y: drag.origin.y + p.y - drag.start.y } });
+          else if (!drag.moved) onEditMeasurement?.(drag.id);
+        } : undefined}
+        onPointerCancel={selectable ? e => { e.stopPropagation(); cancelDrag(); } : undefined}
+        onLostPointerCapture={selectable ? cancelDrag : undefined}
+        onClick={selectable ? e => e.stopPropagation() : undefined}
+        onDoubleClick={selectable ? e => { e.stopPropagation(); if (annotation) onEditMeasurement?.(annotation.id); } : undefined}
+        onContextMenu={selectable ? e => { e.preventDefault(); e.stopPropagation(); if (annotation) onEditMeasurement?.(annotation.id); } : undefined}
+      >
         {geometryNodes}
-        <g transform={`translate(${labelX}, ${labelY})`}>
+        {selectable && hitLine && <line x1={hitLine.a.x} y1={hitLine.a.y} x2={hitLine.b.x} y2={hitLine.b.y} stroke="transparent" strokeWidth={Math.max(10 / zoom, 2)} style={{ pointerEvents: 'stroke', cursor: canDrag ? 'move' : 'pointer' }} />}
+        <g transform={`translate(${labelX}, ${labelY})`} style={selectable ? { pointerEvents: 'all', cursor: canDrag ? 'move' : 'pointer' } : undefined}>
+          {selectable && <title>{annotation?.locked ? 'Đã khóa · Nhấp để mở khóa' : 'Kéo để dời kích thước · Nhấp đúp để sửa'}</title>}
           <rect
             x={-badgeW / 2}
             y={-badgeH / 2}
@@ -527,8 +616,8 @@ const CanvasInteractiveOverlaysComponent: React.FC<CanvasInteractiveOverlaysProp
             height={badgeH}
             rx={5 * invZMeasure}
             fill={palette.pillBg}
-            stroke={palette.pillStroke}
-            strokeWidth={1.2 * invZMeasure}
+            stroke={selected ? '#38bdf8' : palette.pillStroke}
+            strokeWidth={(selected ? 2.6 : 1.2) * invZMeasure}
           />
           <text
             x={0}
@@ -967,7 +1056,8 @@ const CanvasInteractiveOverlaysComponent: React.FC<CanvasInteractiveOverlaysProp
             unit: ann.unit,
             labelPrefix: ann.labelPrefix,
             isDraft: false,
-            annotationId: ann.locked ? undefined : ann.id
+            annotationId: ann.locked ? undefined : ann.id,
+            annotation: ann
           });
         })}
 
