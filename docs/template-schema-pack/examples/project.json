@@ -830,6 +830,7 @@
     "gridSize": 20,
     "snapToGrid": true,
     "measureSnapEnabled": true,
+    "showMeasurements": true,
     "showRulers": true,
     "showGrid": true,
     "showPortLabels": true,
@@ -853,7 +854,7 @@
     "ipRangeEnd": "192.168.10.250",
     "ipSubnetMask": "255.255.255.0",
     "ipGateway": "192.168.10.1",
-    "experienceMode": "advanced",
+    "experienceMode": "basic",
     "canvasPerformanceMode": "auto"
   },
   "createdAt": "2026-01-01T00:00:00.000Z"
