@@ -1531,7 +1531,7 @@ export async function runExportersAnd3DTests(runTest: TestFn): Promise<void> {
     assert.ok(svg.includes('ΔX 2.00 m'));
     assert.equal(svg.includes('HIDDEN_MEAS_SECRET'), false);
 
-    // Hiding labels layer must suppress measurement layer in SVG
+    // Measurement visibility is independent of ordinary labels.
     const projHiddenLabels: ProjectState = {
       ...proj,
       settings: {
@@ -1540,8 +1540,36 @@ export async function runExportersAnd3DTests(runTest: TestFn): Promise<void> {
       }
     };
     const svgNoLabels = generatePureSvgMarkup(projHiddenLabels, { darkTheme: false, includeTitleBlock: false });
-    assert.equal(svgNoLabels.includes('data-layer="measurements"'), false);
+    assert.equal(svgNoLabels.includes('data-layer="measurements"'), true);
+    const svgNoMeasurements = generatePureSvgMarkup({ ...proj, settings: { ...proj.settings, showMeasurements: false } });
+    assert.equal(svgNoMeasurements.includes('data-layer="measurements"'), false);
   });
+  await runTest('linked measurements: JSON round-trip, moved anchors and 2D/3D parity', () => {
+    const proj = createEnterpriseTopologyProject();
+    const a = proj.nodes.find(n => !n.hidden && (!n.floorId || n.floorId === proj.activeFloorId));
+    assert.ok(a);
+    const b = { ...a, id: 'measurement_fixture_b', x: a.x + 180 };
+    proj.nodes.push(b);
+    proj.settings.scale = 30;
+    proj.settings.unit = 'm';
+    proj.settings.measurementCalibration = { schemaVersion: 1, status: 'verified', source: 'reference_2pt', calibratedScalePxPerMeter: 30 };
+    proj.measurements = [{ id: 'linked_fixture', toolType: 'object_distance', source: 'network_canvas', floorId: proj.activeFloorId, unit: 'm', points: [{ x: 0, y: 0 }, { x: 180, y: 0 }], anchors: [{ objectType: 'node', objectId: a.id }, { objectType: 'node', objectId: b.id }], createdAt: '2026-12-07T00:00:00Z' }];
+    assert.ok(generatePureSvgMarkup(proj).includes('6.00 m'));
+    b.x += 60;
+    assert.ok(generatePureSvgMarkup(proj).includes('8.00 m'));
+    const migrated = migrateAndValidateProject(JSON.parse(JSON.stringify(proj)));
+    assert.ok(migrated.ok);
+    assert.equal(migrated.project.measurements?.[0].anchors?.length, 2);
+    const root = new THREE.Group();
+    const texture = new THREE.Texture();
+    populateInfrastructure3DWorld(root, proj, undefined, { showRooms: true, showCables: true, explodeSpread: 0, castShadow: false, shadowTex: texture });
+    assert.equal(root.getObjectByName('measurement_linked_fixture')?.userData.measurementLabel, '8.00 m');
+    disposeObjectTree(root, new Set([texture]));
+    texture.dispose();
+    proj.settings.showMeasurements = false;
+    assert.ok(!generatePureSvgMarkup(proj).includes('data-measurement-id="linked_fixture"'));
+  });
+
 }
 
 runStandaloneSuite(import.meta.url, runExportersAnd3DTests);
