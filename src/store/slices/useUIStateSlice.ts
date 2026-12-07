@@ -136,6 +136,7 @@ export const uiActions = {
       return {
         ...prev,
         activeTool: value,
+        ...(value === 'measure' ? { selection: { type: 'none' as const }, connectingSource: null } : {}),
         ...(value !== 'measure' && prev.calibrationPickRequest ? { calibrationPickRequest: false } : {})
       };
     });
