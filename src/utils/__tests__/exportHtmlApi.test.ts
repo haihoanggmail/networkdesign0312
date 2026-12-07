@@ -4,7 +4,7 @@ import { createMultiFloorSampleOfficeProject } from '../../data/templates';
 import { ExportService } from '../../services/export/exportService';
 import { migrateAndValidateProject } from '../projectStorage';
 import { authenticateClient } from '../../server/export/exportHtmlAuth';
-import { loadExportApiConfig, parseApiClients, sha256Hex } from '../../server/export/exportHtmlConfig';
+import { loadExportApiConfig, parseApiClients, parseLooseJsonObject, sha256Hex } from '../../server/export/exportHtmlConfig';
 import { handleExportHtmlRequest } from '../../server/export/exportHtmlController';
 import type { ExportControllerDeps, ExportHttpResponse } from '../../server/export/exportHtmlController';
 import {
@@ -1157,6 +1157,48 @@ export async function runExportHtmlApiTests(runTest: TestFn): Promise<void> {
     assert.equal(loadExportApiConfig({} as NodeJS.ProcessEnv).storageMode, 'google');
     assert.equal(loadExportApiConfig({ EXPORT_API_STORAGE_MODE: 'NONE' } as NodeJS.ProcessEnv).storageMode, 'none');
     assert.equal(loadExportApiConfig({ EXPORT_API_STORAGE_MODE: 'off' } as NodeJS.ProcessEnv).storageMode, 'google');
+  });
+
+  await runTest('ExportAPI config: chịu được các kiểu dán EXPORT_API_KEYS_JSON sai thường gặp + EXPORT_API_KEY đơn', async () => {
+    const K = 'KhoaMoi-0123456789abcdef';
+    const variants = [
+      `{"LOCAL":"${K}"}`,
+      `'{"LOCAL":"${K}"}'`,
+      `"{"LOCAL":"${K}"}"`,
+      `"{\\"LOCAL\\":\\"${K}\\"}"`,
+      `{\u201CLOCAL\u201D:\u201C${K}\u201D}`,
+      `{LOCAL:${K}}`,
+      `{'LOCAL':'${K}'}`,
+      `\uFEFF {"LOCAL":"${K}"}  `,
+      `EXPORT_API_KEYS_JSON={"LOCAL":"${K}"}`
+    ];
+    for (const v of variants) {
+      const clients = parseApiClients(v, 30);
+      assert.equal(clients.length, 1, `phải nạp được: ${v}`);
+      assert.equal(clients[0].clientId, 'LOCAL');
+      assert.equal(clients[0].apiKeyHash, sha256Hex(K));
+    }
+    assert.equal(parseLooseJsonObject('không phải json'), null);
+    assert.equal(parseApiClients('{"LOCAL":"ngan"}', 30).length, 0, 'khóa < 16 ký tự vẫn bị bỏ');
+    assert.equal(parseApiClients('[1,2]', 30).length, 0);
+
+    const single = loadExportApiConfig({ EXPORT_API_KEY: `"${K}"` } as NodeJS.ProcessEnv);
+    assert.equal(single.clients.length, 1);
+    assert.equal(single.clients[0].clientId, 'DEFAULT');
+    assert.equal(authenticateClient(`Bearer ${K}`, single.clients).clientId, 'DEFAULT');
+    assert.throws(() => authenticateClient('Bearer sai-khoa-sai-khoa-sai', single.clients));
+    assert.equal(loadExportApiConfig({ EXPORT_API_KEY: 'ngan' } as NodeJS.ProcessEnv).clients.length, 0);
+    const both = loadExportApiConfig({ EXPORT_API_KEYS_JSON: `{"A":"${K}"}`, EXPORT_API_KEY: 'khoa-khac-0123456789abc' } as NodeJS.ProcessEnv);
+    assert.deepEqual(both.clients.map(c => c.clientId).sort(), ['A', 'DEFAULT']);
+  });
+
+  await runTest('ExportAPI: không có khóa nào -> 401 (không lộ lý do cho client) và ghi cảnh báo vào log máy chủ', async () => {
+    resetExportRateLimiter();
+    const h = makeHarness({ config: makeConfig({ clients: [] }) });
+    const res = await handleExportHtmlRequest(post({ project: makeProject() }), h.deps);
+    assert.equal(res.status, 401);
+    assert.ok(!/EXPORT_API|JSON|cấu hình/i.test(res.body), 'không lộ lý do cấu hình cho client');
+    assert.ok(h.logs.some(l => l.event === 'export_html_config_error'));
   });
 }
 
