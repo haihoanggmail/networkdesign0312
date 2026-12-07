@@ -141,15 +141,43 @@ function toPositiveInt(raw, fallback, min = 1) {
   const n = Number(raw.trim());
   return Number.isSafeInteger(n) && n >= min ? n : fallback;
 }
+function parseLooseJsonObject(raw) {
+  let text = raw.replace(/^\uFEFF/, "").trim();
+  text = text.replace(/^[A-Z][A-Z0-9_]*\s*=\s*/, "");
+  text = text.replace(/[\u201C\u201D]/g, '"').replace(/[\u2018\u2019]/g, "'");
+  const tryParse = (t) => {
+    try {
+      return JSON.parse(t);
+    } catch {
+      return void 0;
+    }
+  };
+  const unwrap = (value) => {
+    let v = value;
+    for (let i = 0; i < 2 && typeof v === "string"; i += 1) v = tryParse(v.trim());
+    return v && typeof v === "object" && !Array.isArray(v) ? v : null;
+  };
+  const direct = unwrap(tryParse(text));
+  if (direct) return direct;
+  const q = text[0];
+  if ((q === "'" || q === '"') && text.length > 1 && text[text.length - 1] === q) {
+    const inner = unwrap(tryParse(text.slice(1, -1).trim()));
+    if (inner) return inner;
+  }
+  if (text.startsWith("{") && text.endsWith("}")) {
+    const out = {};
+    for (const part of text.slice(1, -1).split(",")) {
+      const m = /^\s*["']?([A-Za-z0-9_.-]+)["']?\s*:\s*["']?([^"'\s]+)["']?\s*$/.exec(part);
+      if (m) out[m[1]] = m[2];
+    }
+    if (Object.keys(out).length > 0) return out;
+  }
+  return null;
+}
 function parseApiClients(rawJson, defaultRateLimit) {
   if (!rawJson || !rawJson.trim()) return [];
-  let parsed;
-  try {
-    parsed = JSON.parse(rawJson);
-  } catch {
-    return [];
-  }
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return [];
+  const parsed = parseLooseJsonObject(rawJson);
+  if (!parsed) return [];
   const clients = [];
   for (const [clientId, entry] of Object.entries(parsed)) {
     if (!/^[A-Za-z0-9_.-]{1,64}$/.test(clientId)) continue;
@@ -187,6 +215,20 @@ function parseApiClients(rawJson, defaultRateLimit) {
   }
   return clients;
 }
+function loadClients(env, defaultRateLimit) {
+  const clients = parseApiClients(env.EXPORT_API_KEYS_JSON, defaultRateLimit);
+  const single = (env.EXPORT_API_KEY || "").trim().replace(/^["']|["']$/g, "");
+  if (single.length >= 16 && !clients.some((c) => c.clientId === "DEFAULT")) {
+    clients.push({
+      clientId: "DEFAULT",
+      apiKeyHash: sha256Hex(single),
+      enabled: true,
+      rateLimit: defaultRateLimit,
+      allowedScopes: ALL_SCOPES
+    });
+  }
+  return clients;
+}
 function loadExportApiConfig(env = process.env) {
   const defaultRateLimit = toPositiveInt(env.EXPORT_API_RATE_LIMIT, 30);
   const onVercel = Boolean(env.VERCEL);
@@ -194,7 +236,7 @@ function loadExportApiConfig(env = process.env) {
     enabled: (env.EXPORT_API_ENABLED || "").trim().toLowerCase() === "true",
     // Mặc định 'google' (đúng đặc tả: chỉ báo thành công khi đã lưu Drive + ghi Sheets). 'none' phải bật chủ động.
     storageMode: (env.EXPORT_API_STORAGE_MODE || "").trim().toLowerCase() === "none" ? "none" : "google",
-    clients: parseApiClients(env.EXPORT_API_KEYS_JSON, defaultRateLimit),
+    clients: loadClients(env, defaultRateLimit),
     maxBodyBytes: toPositiveInt(env.EXPORT_API_MAX_BODY_BYTES, 10 * 1024 * 1024),
     maxHtmlBytes: toPositiveInt(env.EXPORT_API_MAX_HTML_BYTES, 40 * 1024 * 1024),
     defaultRateLimit,
