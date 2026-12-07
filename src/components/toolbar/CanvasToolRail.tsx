@@ -54,7 +54,7 @@ const CANVAS_TOOLS: ToolItem[] = [
   { kind: 'tool', id: 'tray', actionId: 'tool_tray', label: 'Máng cáp', icon: Route },
   { kind: 'tool', id: 'text', actionId: 'tool_text', label: 'Chữ', icon: Type },
   { kind: 'action', id: 'legend', actionId: 'action_legend', label: 'Chú giải', icon: Table2 },
-  { kind: 'tool', id: 'measure', actionId: 'tool_measure', label: 'Đo', icon: Ruler }
+  { kind: 'tool', id: 'measure', actionId: 'tool_measure', label: 'Đo lường', icon: Ruler }
 ];
 
 const RECOMMENDED_BY_MODE: Record<DesignMode, string[]> = {

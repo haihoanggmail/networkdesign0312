@@ -26,7 +26,7 @@ import {
   Wand2,
   Zap
 } from 'lucide-react';
-import { ProjectState } from '../../types/infrastructure';
+import { MeasurementToolType, ProjectState } from '../../types/infrastructure';
 import { CanvasTool } from '../../store/useProjectStore';
 import { RecentActionEntry, formatRecentActionAge } from '../../utils/recentActions';
 import {
@@ -49,6 +49,8 @@ interface QuickAccessBarProps {
   isReadOnlyMode: boolean;
   recentActions: RecentActionEntry[];
   onSetTool: (tool: CanvasTool) => void;
+  onSetMeasureMode?: (mode: MeasurementToolType) => void;
+  onToggleMeasurements?: () => void;
   onUndo: () => void;
   onRedo: () => void;
   onSaveNow: () => void;
@@ -81,6 +83,8 @@ export const QuickAccessBar: React.FC<QuickAccessBarProps> = React.memo(({
   isReadOnlyMode,
   recentActions,
   onSetTool,
+  onSetMeasureMode,
+  onToggleMeasurements,
   onUndo,
   onRedo,
   onSaveNow,
@@ -102,7 +106,7 @@ export const QuickAccessBar: React.FC<QuickAccessBarProps> = React.memo(({
   const activeKeymap = keymap || getDefaultShortcutKeymap();
   const resolvedExperienceMode = experienceMode ?? project.settings?.experienceMode ?? 'advanced';
   const isBasicMode = resolvedExperienceMode === 'basic';
-  const [openMenu, setOpenMenu] = useState<'more' | null>(null);
+  const [openMenu, setOpenMenu] = useState<'more' | 'measure' | null>(null);
   const [showRecentInMore, setShowRecentInMore] = useState(false);
   const barRef = useRef<HTMLDivElement>(null);
 
@@ -159,7 +163,12 @@ export const QuickAccessBar: React.FC<QuickAccessBarProps> = React.memo(({
   const autoIpShortcutLabel = formatShortcutDisplay(activeKeymap.auto_assign_ip);
   const autoRouteShortcutLabel = formatShortcutDisplay(activeKeymap.auto_route);
 
-  const isMoreToolActive = activeTool === 'text' || activeTool === 'measure';
+  const isMoreToolActive = activeTool === 'text';
+  const measureItems: Array<[MeasurementToolType, string]> = [
+    ['distance', 'Đo hai điểm'], ['object_distance', 'Đo hai đối tượng (tâm)'],
+    ['polyline', 'Đo đa tuyến'], ['area', 'Đo diện tích'], ['angle', 'Đo góc'],
+    ['x_delta', 'Đo ngang (X)'], ['y_delta', 'Đo dọc (Y)'], ['dimension', 'Ghi kích thước']
+  ];
 
   return (
     <div
@@ -275,6 +284,21 @@ export const QuickAccessBar: React.FC<QuickAccessBarProps> = React.memo(({
       {/* Right: Unified Thêm ▾ Popover + Basic / Engineer Switch */}
       <div className="flex items-center gap-1.5 shrink-0 relative">
         <div className="relative">
+          <button type="button" data-testid="quickbar-measure-btn" aria-expanded={openMenu === 'measure'}
+            title={`Đo lường (${measureShortcutLabel})`} onClick={() => setOpenMenu(prev => prev === 'measure' ? null : 'measure')}
+            className={`${btnBase} border border-slate-300 dark:border-slate-700 ${activeTool === 'measure' ? 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-200' : 'text-slate-700 dark:text-slate-200'}`}>
+            <Ruler className="w-3.5 h-3.5"/> Đo lường <ChevronDown className="w-3 h-3"/>
+          </button>
+          {openMenu === 'measure' && <div className="absolute right-0 top-full mt-1.5 w-64 max-h-[78dvh] overflow-auto bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl py-1.5 z-40">
+            {measureItems.map(([mode, label]) => <button key={mode} type="button" disabled={is3DView} className={moreItemCls}
+              onClick={() => { onSetMeasureMode?.(mode); onSetTool('measure'); setOpenMenu(null); }}>{label}</button>)}
+            {onToggleMeasurements && <button type="button" disabled={isReadOnlyMode} className={moreItemCls} onClick={onToggleMeasurements}>
+              {project.settings.showMeasurements === false ? 'Hiện tất cả kích thước' : 'Ẩn tất cả kích thước'}
+            </button>}
+            <button type="button" disabled={is3DView} className={moreItemCls} onClick={() => { onSetTool('measure'); setOpenMenu(null); }}>Quản lý đối tượng đo (trên thanh Đo)</button>
+          </div>}
+        </div>
+        <div className="relative">
           <button
             type="button"
             data-testid="quickbar-more-btn"
@@ -286,7 +310,7 @@ export const QuickAccessBar: React.FC<QuickAccessBarProps> = React.memo(({
                 ? 'bg-blue-50 dark:bg-blue-950/60 text-[#155EEF] dark:text-blue-300 border-blue-200 dark:border-blue-800 font-semibold'
                 : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/60 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
-            title="Công cụ bổ sung: Chèn chữ, Đo, Tủ Rack, Bảng chú giải & Tự động hóa"
+            title="Công cụ bổ sung: Chèn chữ, Tủ Rack, Bảng chú giải & Tự động hóa"
           >
             <span>Thêm</span>
             <ChevronDown className="w-3 h-3 text-slate-500 dark:text-slate-400 shrink-0" />
@@ -316,24 +340,6 @@ export const QuickAccessBar: React.FC<QuickAccessBarProps> = React.memo(({
                 </span>
                 <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                   {textShortcutLabel}
-                </span>
-              </button>
-              <button
-                type="button"
-                disabled={is3DView}
-                onClick={() => {
-                  setOpenMenu(null);
-                  onSetTool('measure');
-                }}
-                aria-label={`Đo (${measureShortcutLabel})`}
-                className={moreItemCls}
-              >
-                <span className="flex items-center gap-2">
-                  <Ruler className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Đo khoảng cách</span>
-                </span>
-                <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                  {measureShortcutLabel}
                 </span>
               </button>
               {onAddRack && (
