@@ -1,3 +1,4 @@
+import { resolveMeasurementPlacement } from '../engineering/MeasurementPlacement';
 import { resolveMeasurementAnnotation } from '../engineering/MeasurementAnchorResolver';
 import { ProjectState } from '../types/infrastructure';
 import { computeCablePath, computeCableBundleLayout, resolveCableLabelTransform } from './cableRouting';
@@ -259,7 +260,9 @@ export function computePureDiagramBounds(
       if (activeFloorFilter && m.floorId && m.floorId !== activeFloorFilter) return;
       const resolved = resolveMeasurementAnnotation(project, m);
       if (resolved.missing) return;
-      resolved.points.forEach(pt => {
+      const placement = resolveMeasurementPlacement(m.toolType, resolved.points, m.offsetPoint);
+      const placementPoints = placement ? [placement.label, ...(placement.line ? [placement.line.start, placement.line.finish] : [])] : [];
+      [...resolved.points, ...placementPoints].forEach(pt => {
         minX = Math.min(minX, pt.x - 24);
         minY = Math.min(minY, pt.y - 28);
         maxX = Math.max(maxX, pt.x + 24);
@@ -943,7 +946,15 @@ export function generatePureSvgMarkup(
         const tickLen = m.toolType === 'dimension' ? 8 : 6;
         parts.push(`<g class="svg-measurement-item" data-measurement-id="${escapeXml(m.id)}" data-tool="${escapeXml(m.toolType)}">`);
 
-        if (m.toolType === 'x_delta' || m.toolType === 'y_delta') {
+        const placement = resolveMeasurementPlacement(m.toolType, pts, m.offsetPoint);
+        if (placement?.line) {
+          const { a, sourceEnd, start, finish, ux, uy, nx, ny, length } = placement.line;
+          const arrow = Math.min(8, length / 3);
+          for (const [from, to] of [[a, start], [sourceEnd, finish], [start, finish]]) {
+            parts.push(`<line x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}" stroke="${strokeColor}" stroke-width="1.8" />`);
+          }
+          parts.push(`<path d="M ${start.x + ux * arrow + nx * arrow / 2} ${start.y + uy * arrow + ny * arrow / 2} L ${start.x} ${start.y} L ${start.x + ux * arrow - nx * arrow / 2} ${start.y + uy * arrow - ny * arrow / 2} M ${finish.x - ux * arrow + nx * arrow / 2} ${finish.y - uy * arrow + ny * arrow / 2} L ${finish.x} ${finish.y} L ${finish.x - ux * arrow - nx * arrow / 2} ${finish.y - uy * arrow - ny * arrow / 2}" stroke="${strokeColor}" stroke-width="1.8" fill="none" />`);
+        } else if (m.toolType === 'x_delta' || m.toolType === 'y_delta') {
           const p0 = pts[0];
           const p1 = pts[pts.length - 1];
           const corner = m.toolType === 'x_delta' ? { x: p1.x, y: p0.y } : { x: p0.x, y: p1.y };
@@ -1053,6 +1064,10 @@ export function generatePureSvgMarkup(
           parts.push(`<circle cx="${p1.x}" cy="${p1.y}" r="3" fill="${strokeColor}" />`);
         }
 
+        if (placement) {
+          if (!placement.line) parts.push(`<line x1="${labelX}" y1="${labelY}" x2="${placement.label.x}" y2="${placement.label.y}" stroke="${strokeColor}" stroke-dasharray="4 3" />`);
+          labelX = placement.label.x; labelY = placement.label.y;
+        }
         const pillW = Math.max(58, result.primaryLabel.length * 6.6 + 16);
         const pillH = 20;
         parts.push(`<rect x="${(labelX - pillW / 2).toFixed(1)}" y="${(labelY - pillH / 2).toFixed(1)}" width="${pillW.toFixed(1)}" height="${pillH}" rx="4" fill="${pillBg}" stroke="${strokeColor}" stroke-width="1.2" />`);
