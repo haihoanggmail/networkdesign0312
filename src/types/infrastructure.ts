@@ -449,6 +449,7 @@ export interface MeasurementCalibration {
 
 export const MEASUREMENT_TOOL_TYPE_IDS = [
   'distance',
+  'object_distance',
   'polyline',
   'area',
   'angle',
@@ -461,6 +462,11 @@ export type MeasurementToolType = (typeof MEASUREMENT_TOOL_TYPE_IDS)[number];
 
 export type MeasurementSourceSpace = 'network_canvas' | 'cad_underlay';
 
+export interface MeasurementObjectAnchor {
+  objectType: 'node' | 'room';
+  objectId: string;
+}
+
 export interface MeasurementAnnotation {
   id: string;
   floorId?: string;
@@ -468,6 +474,7 @@ export interface MeasurementAnnotation {
   toolType: MeasurementToolType;
   source: MeasurementSourceSpace;
   points: CablePoint[];
+  anchors?: MeasurementObjectAnchor[];
   offsetPoint?: CablePoint;
   unit: 'm' | 'cm' | 'mm';
   labelPrefix?: string;
@@ -480,6 +487,7 @@ export interface CanvasSettings {
   gridSize: number;
   snapToGrid: boolean;
   measureSnapEnabled?: boolean;
+  showMeasurements?: boolean;
   showRulers: boolean;
   showGrid: boolean;
   showPortLabels: boolean;
