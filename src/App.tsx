@@ -1735,6 +1735,7 @@ function AppContent({ store }: { store: ProjectStore }) {
             isReadOnlyMode={isReadOnlyMode}
             recentActions={recentActions}
             onSetTool={store.setActiveTool}
+            onToggleMeasurements={() => store.updateSettings({ showMeasurements: store.project.settings.showMeasurements === false })}
             onUndo={actions.handleUndo}
             onRedo={actions.handleRedo}
             onSaveNow={actions.handleSaveNow}
@@ -1975,6 +1976,7 @@ function AppContent({ store }: { store: ProjectStore }) {
                   onFitAllFloors={actions.handleUserFitAllFloors}
                   onOpenCalibrationSettings={handleOpenCalibrationSettings}
                   onAddMeasurementAnnotation={store.addMeasurementAnnotation}
+                  onUpdateMeasurementAnnotation={store.updateMeasurementAnnotation}
                   onDeleteMeasurementAnnotation={store.deleteMeasurementAnnotation}
                   onClearMeasurementAnnotations={store.clearMeasurementAnnotations}
                 />
