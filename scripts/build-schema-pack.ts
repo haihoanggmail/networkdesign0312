@@ -296,6 +296,16 @@ export function buildSchemaPackFiles(): GeneratedSchemaPack {
                 }
               }
             },
+            anchors: {
+              type: 'array', minItems: 2, maxItems: 2,
+              items: {
+                type: 'object', required: ['objectType', 'objectId'],
+                properties: {
+                  objectType: { type: 'string', enum: ['node', 'room'] },
+                  objectId: { type: 'string', minLength: 1 }
+                }
+              }
+            },
             offsetPoint: {
               type: 'object',
               required: ['x', 'y'],
@@ -318,6 +328,7 @@ export function buildSchemaPackFiles(): GeneratedSchemaPack {
           scale: { type: 'number', exclusiveMinimum: 0 },
           unit: { type: 'string', enum: ['m', 'cm', 'mm'] },
           measureSnapEnabled: { type: 'boolean' },
+          showMeasurements: { type: 'boolean' },
           measurementCalibration: {
             type: 'object',
             required: ['schemaVersion', 'status', 'source'],
