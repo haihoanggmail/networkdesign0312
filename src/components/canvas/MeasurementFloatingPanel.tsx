@@ -40,7 +40,7 @@ export function MeasurementFloatingPanel({ title, summary, children, onClose, te
     onPointerDown={e => e.stopPropagation()} onPointerMove={e => e.stopPropagation()} onPointerUp={e => e.stopPropagation()} onPointerCancel={e => e.stopPropagation()}
     onClick={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()} onWheel={e => e.stopPropagation()} onContextMenu={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}
     style={{ left: position?.x ?? 12, top: position?.y ?? 12, maxWidth: 'calc(100% - 12px)', maxHeight: 'calc(100% - 12px)' }}
-    className="absolute z-30 flex flex-col rounded-xl bg-slate-900/95 text-white shadow-xl border border-slate-700/90 backdrop-blur-sm no-print overflow-hidden w-max">
+    className={`absolute ${alignRight ? 'z-50' : 'z-30'} flex flex-col rounded-xl bg-slate-900/95 text-white shadow-xl border border-slate-700/90 backdrop-blur-sm no-print overflow-hidden w-max`}>
     <div className="flex items-center gap-1 px-2 py-1.5 bg-slate-800 shrink-0">
       <div data-testid="measurement-panel-drag" title="Giữ và kéo để di chuyển bảng" className="flex flex-1 min-w-0 items-center gap-2 cursor-move touch-none"
         onPointerDown={e => {

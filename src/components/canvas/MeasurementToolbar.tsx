@@ -44,6 +44,7 @@ export interface MeasurementToolbarProps {
   onToggleMeasurements?: () => void;
   onUpdateAnnotation?: (id: string, partial: Partial<MeasurementAnnotation>) => void;
   onDeleteAnnotation?: (id: string) => void;
+  onEditAnnotation?: (id: string) => void;
 }
 
 const MODE_OPTIONS: Array<{
@@ -80,7 +81,8 @@ export const MeasurementToolbar: React.FC<MeasurementToolbarProps> = ({
   onExitMeasure,
   onToggleMeasurements,
   onUpdateAnnotation,
-  onDeleteAnnotation
+  onDeleteAnnotation,
+  onEditAnnotation
 }) => {
   const snapEnabled = project.settings.measureSnapEnabled ?? true;
   const [managerOpen, setManagerOpen] = useState(false);
@@ -272,6 +274,7 @@ export const MeasurementToolbar: React.FC<MeasurementToolbarProps> = ({
           const floor = project.floors.find(f => f.id === m.floorId)?.name;
           return <div key={m.id} className="flex flex-wrap gap-2 items-center border-b border-slate-700 py-1">
             <span className="flex-1 min-w-[100px]">{m.labelPrefix || `Đo ${index + 1}`} · {floor || 'Toàn dự án'} · {resolved.missing ? 'Mất liên kết' : result.primaryLabel}</span>
+            <button type="button" data-testid={`measurement-manager-edit-${m.id}`} disabled={isReadOnlyMode || !onEditAnnotation} onClick={() => onEditAnnotation?.(m.id)} className="px-2 py-1 bg-blue-600 hover:bg-blue-500 rounded text-white font-semibold">Sửa</button>
             <button type="button" disabled={isReadOnlyMode} onClick={() => onUpdateAnnotation?.(m.id, { hidden: !m.hidden })} className="px-2 py-1 bg-slate-700 rounded">{m.hidden ? 'Hiện' : 'Ẩn'}</button>
             <button type="button" disabled={isReadOnlyMode} onClick={() => onUpdateAnnotation?.(m.id, { locked: !m.locked })} className="px-2 py-1 bg-slate-700 rounded">{m.locked ? 'Mở khóa' : 'Khóa'}</button>
             <button type="button" disabled={isReadOnlyMode || m.locked} onClick={() => { const name = window.prompt('Tên đối tượng đo', m.labelPrefix || ''); if (name !== null) onUpdateAnnotation?.(m.id, { labelPrefix: name.trim().slice(0,80) }); }} className="px-2 py-1 bg-slate-700 rounded">Đổi tên</button>

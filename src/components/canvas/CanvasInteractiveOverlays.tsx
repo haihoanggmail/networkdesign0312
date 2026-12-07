@@ -153,6 +153,7 @@ const CanvasInteractiveOverlaysComponent: React.FC<CanvasInteractiveOverlaysProp
   onEditMeasurement
 }) => {
   const dragRef = useRef<{ id: string; pointerId: number; start: Point2D; origin: Point2D; clientX: number; clientY: number; moved: boolean } | null>(null);
+  const suppressClickRef = useRef<string | null>(null);
   const [dragPreview, setDragPreview] = useState<{ id: string; point: Point2D } | null>(null);
   const worldPoint = (e: React.PointerEvent<SVGGElement>): Point2D | null => {
     const svg = e.currentTarget.ownerSVGElement;
@@ -554,9 +555,11 @@ const CanvasInteractiveOverlaysComponent: React.FC<CanvasInteractiveOverlaysProp
         geometryNodes = <>{geometryNodes}<line x1={originalLabel.x} y1={originalLabel.y} x2={labelX} y2={labelY} stroke={palette.stroke} strokeDasharray="4 3" strokeWidth={invZMeasure} /></>;
       }
     }
-    const selectable = Boolean(annotation && activeTool === 'select' && !isReadOnlyMode && onUpdateMeasurementAnnotation);
+    // A saved annotation is not a network device. Its label can be edited in both tools.
+    // Only Select mode enables dragging/hit-testing the measurement line.
+    const selectable = Boolean(annotation && (activeTool === 'select' || activeTool === 'measure') && !isReadOnlyMode && onUpdateMeasurementAnnotation && onEditMeasurement);
     const selected = selectable && annotation?.id === selectedMeasurementId;
-    const canDrag = selectable && !annotation?.locked;
+    const canDrag = selectable && activeTool === 'select' && !annotation?.locked;
     const hitLine = placement?.line ? { a: placement.line.start, b: placement.line.finish } : segment ? { a: segment.a, b: segment.end } : undefined;
     const showSecondary = Boolean(secondaryText);
     const maxLineChars = Math.max(result.primaryLabel.length, showSecondary ? secondaryText.length : 0);
@@ -571,13 +574,16 @@ const CanvasInteractiveOverlaysComponent: React.FC<CanvasInteractiveOverlaysProp
         onPointerDown={selectable ? e => {
           if (e.button !== 0 || !annotation) return;
           e.stopPropagation();
+          suppressClickRef.current = null;
           onSelectMeasurement?.(annotation.id);
-          if (!canDrag) { onEditMeasurement?.(annotation.id); return; }
+          // In Measure mode (or when locked), the click below opens the editor;
+          // do not start a drag or let the canvas record a new measuring point.
+          if (!canDrag) return;
           const start = worldPoint(e);
           if (!start) return;
           const origin = placement?.label || { x: labelX, y: labelY };
           dragRef.current = { id: annotation.id, pointerId: e.pointerId, start, origin, clientX: e.clientX, clientY: e.clientY, moved: false };
-          e.currentTarget.setPointerCapture(e.pointerId);
+          try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* click still opens the editor */ }
         } : undefined}
         onPointerMove={selectable ? e => {
           const drag = dragRef.current;
@@ -590,25 +596,37 @@ const CanvasInteractiveOverlaysComponent: React.FC<CanvasInteractiveOverlaysProp
           setDragPreview({ id: drag.id, point: { x: drag.origin.x + p.x - drag.start.x, y: drag.origin.y + p.y - drag.start.y } });
         } : undefined}
         onPointerUp={selectable ? e => {
+          // A saved label must not finish or cancel a live measurement on the canvas.
+          e.stopPropagation();
           const drag = dragRef.current;
           if (!drag || drag.id !== annotation?.id || drag.pointerId !== e.pointerId) return;
-          e.stopPropagation();
           const p = worldPoint(e);
           cancelDrag();
           if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-          if (p && drag.moved && !annotation?.locked) onUpdateMeasurementAnnotation?.(drag.id, { offsetPoint: { x: drag.origin.x + p.x - drag.start.x, y: drag.origin.y + p.y - drag.start.y } });
-          else if (!drag.moved) onEditMeasurement?.(drag.id);
+          if (drag.moved) {
+            suppressClickRef.current = drag.id;
+            if (p && !annotation?.locked) onUpdateMeasurementAnnotation?.(drag.id, { offsetPoint: { x: drag.origin.x + p.x - drag.start.x, y: drag.origin.y + p.y - drag.start.y } });
+          } else {
+            onEditMeasurement?.(drag.id);
+          }
         } : undefined}
         onPointerCancel={selectable ? e => { e.stopPropagation(); cancelDrag(); } : undefined}
         onLostPointerCapture={selectable ? cancelDrag : undefined}
-        onClick={selectable ? e => e.stopPropagation() : undefined}
+        onClick={selectable ? e => {
+          e.stopPropagation();
+          if (!annotation) return;
+          if (suppressClickRef.current === annotation.id) { suppressClickRef.current = null; return; }
+          // Independent click path: does not depend on pointer capture/drag state.
+          onEditMeasurement?.(annotation.id);
+        } : undefined}
         onDoubleClick={selectable ? e => { e.stopPropagation(); if (annotation) onEditMeasurement?.(annotation.id); } : undefined}
         onContextMenu={selectable ? e => { e.preventDefault(); e.stopPropagation(); if (annotation) onEditMeasurement?.(annotation.id); } : undefined}
       >
         {geometryNodes}
-        {selectable && hitLine && <line x1={hitLine.a.x} y1={hitLine.a.y} x2={hitLine.b.x} y2={hitLine.b.y} stroke="transparent" strokeWidth={Math.max(10 / zoom, 2)} style={{ pointerEvents: 'stroke', cursor: canDrag ? 'move' : 'pointer' }} />}
-        <g transform={`translate(${labelX}, ${labelY})`} style={selectable ? { pointerEvents: 'all', cursor: canDrag ? 'move' : 'pointer' } : undefined}>
-          {selectable && <title>{annotation?.locked ? 'Đã khóa · Nhấp để mở khóa' : 'Kéo để dời kích thước · Nhấp đúp để sửa'}</title>}
+        {selectable && activeTool === 'select' && hitLine && <line x1={hitLine.a.x} y1={hitLine.a.y} x2={hitLine.b.x} y2={hitLine.b.y} stroke="transparent" strokeWidth={Math.max(10 / zoom, 2)} style={{ pointerEvents: 'stroke', cursor: canDrag ? 'move' : 'pointer' }} />}
+        <g transform={`translate(${labelX}, ${labelY})`} style={selectable ? { pointerEvents: 'all', cursor: canDrag ? 'move' : 'pointer' } : { pointerEvents: 'none' }}
+          data-testid={selectable ? `measurement-label-${annotation?.id}` : undefined}>
+          {selectable && <title>{annotation?.locked ? 'Đã khóa · Nhấp để mở khóa' : activeTool === 'measure' ? 'Nhấp để sửa kích thước đã lưu' : 'Nhấp để sửa · Kéo để dời kích thước'}</title>}
           <rect
             x={-badgeW / 2}
             y={-badgeH / 2}
@@ -616,6 +634,7 @@ const CanvasInteractiveOverlaysComponent: React.FC<CanvasInteractiveOverlaysProp
             height={badgeH}
             rx={5 * invZMeasure}
             fill={palette.pillBg}
+            style={{ pointerEvents: selectable ? 'all' : 'none' }}
             stroke={selected ? '#38bdf8' : palette.pillStroke}
             strokeWidth={(selected ? 2.6 : 1.2) * invZMeasure}
           />
@@ -642,6 +661,25 @@ const CanvasInteractiveOverlaysComponent: React.FC<CanvasInteractiveOverlaysProp
             >
               {secondaryText}
             </text>
+          )}
+          {selectable && annotation && (
+            <g
+              data-measure-action="edit"
+              data-testid={`measurement-edit-${annotation.id}`}
+              role="button"
+              tabIndex={0}
+              aria-label="Chỉnh sửa đối tượng đo"
+              transform={`translate(${-badgeW / 2 - 11 * invZMeasure}, 0)`}
+              style={{ pointerEvents: 'all', cursor: 'pointer' }}
+              onPointerDown={e => e.stopPropagation()}
+              onPointerUp={e => e.stopPropagation()}
+              onClick={e => { e.stopPropagation(); onEditMeasurement?.(annotation.id); }}
+              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onEditMeasurement?.(annotation.id); } }}
+            >
+              <circle r={9 * invZMeasure} fill="#1e3a8a" stroke="#93c5fd" strokeWidth={invZMeasure} />
+              <path d={`M ${-4 * invZMeasure} ${2 * invZMeasure} L ${2 * invZMeasure} ${-4 * invZMeasure} L ${4 * invZMeasure} ${-2 * invZMeasure} L ${-2 * invZMeasure} ${4 * invZMeasure} L ${-4 * invZMeasure} ${4 * invZMeasure} Z`} fill="#dbeafe" pointerEvents="none" />
+              <title>Chỉnh sửa đối tượng đo</title>
+            </g>
           )}
           {canDelete && (
             <g

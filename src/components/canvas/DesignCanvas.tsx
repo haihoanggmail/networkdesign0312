@@ -212,7 +212,19 @@ const DesignCanvasComponent: React.FC<DesignCanvasProps> = ({
   const [selectedMeasurementId, setSelectedMeasurementId] = useState<string | null>(null);
   const [editingMeasurementId, setEditingMeasurementId] = useState<string | null>(null);
   const editingMeasurement = (project.measurements || []).find(m => m.id === editingMeasurementId);
-  React.useEffect(() => { setSelectedMeasurementId(null); setEditingMeasurementId(null); }, [activeTool, project.activeFloorId, isReadOnlyMode]);
+  React.useEffect(() => { setSelectedMeasurementId(null); setEditingMeasurementId(null); }, [project.activeFloorId, isReadOnlyMode]);
+  React.useEffect(() => {
+    if (activeTool !== 'select' && activeTool !== 'measure') {
+      setSelectedMeasurementId(null); setEditingMeasurementId(null);
+    }
+  }, [activeTool]);
+  const openMeasurementEditor = (id: string) => {
+    if (isReadOnlyMode || !onUpdateMeasurementAnnotation) return;
+    // Avoid activating the ordinary node selection/inspector while measuring.
+    if (activeTool === 'select') onSelect('canvas');
+    setSelectedMeasurementId(id);
+    setEditingMeasurementId(id);
+  };
   const bgFileInputRef = useRef<HTMLInputElement>(null);
   const cadUnderlayCanvasRef = useRef<HTMLCanvasElement>(null);
   const [internalShowBgMenu, setInternalShowBgMenu] = useState(false);
@@ -429,7 +441,7 @@ const DesignCanvasComponent: React.FC<DesignCanvasProps> = ({
       ref={containerRef}
       onPointerDownCapture={e => {
         if (e.target instanceof Element && e.target.closest('[data-measure-panel], [data-measure-action="edit"]')) return;
-        if (activeTool === 'select') { setSelectedMeasurementId(null); setEditingMeasurementId(null); }
+        if (activeTool === 'select' && isDrawingHit(e.target)) { setSelectedMeasurementId(null); setEditingMeasurementId(null); }
         pointer.handlePointerDownCapture(e);
         if (activeTool === 'measure' && isDrawingHit(e.target)) {
           e.stopPropagation();
@@ -745,8 +757,8 @@ const DesignCanvasComponent: React.FC<DesignCanvasProps> = ({
             onDeleteMeasurementAnnotation={onDeleteMeasurementAnnotation}
             onUpdateMeasurementAnnotation={onUpdateMeasurementAnnotation}
             selectedMeasurementId={selectedMeasurementId}
-            onSelectMeasurement={id => { onSelect('canvas'); setSelectedMeasurementId(id); }}
-            onEditMeasurement={id => { onSelect('canvas'); setSelectedMeasurementId(id); setEditingMeasurementId(id); }}
+            onSelectMeasurement={id => { if (activeTool === 'select') onSelect('canvas'); setSelectedMeasurementId(id); }}
+            onEditMeasurement={openMeasurementEditor}
           />
         </g>
       </svg>
@@ -929,7 +941,7 @@ const DesignCanvasComponent: React.FC<DesignCanvasProps> = ({
         </div>
       )}
 
-      {activeTool === 'select' && !isReadOnlyMode && editingMeasurement && onUpdateMeasurementAnnotation && (
+      {(activeTool === 'select' || activeTool === 'measure') && !isReadOnlyMode && editingMeasurement && onUpdateMeasurementAnnotation && (
         <MeasurementEditPanel key={editingMeasurement.id} annotation={editingMeasurement} project={project} cadDocument={cadUnderlayDoc}
           onUpdate={onUpdateMeasurementAnnotation} onDelete={onDeleteMeasurementAnnotation} onClose={() => setEditingMeasurementId(null)} />
       )}
@@ -944,6 +956,7 @@ const DesignCanvasComponent: React.FC<DesignCanvasProps> = ({
           onChangeMeasureMode={mode => onSetMeasureMode?.(mode)}
           onExitMeasure={() => { pointer.clearMeasureDraft(); onSetTool?.('select'); }}
           onUpdateAnnotation={onUpdateMeasurementAnnotation}
+          onEditAnnotation={openMeasurementEditor}
           onDeleteAnnotation={onDeleteMeasurementAnnotation}
           onToggleMeasurements={() => onUpdateSettings?.({ showMeasurements: project.settings.showMeasurements === false })}
           onToggleSnap={() =>
