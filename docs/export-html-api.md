@@ -219,7 +219,8 @@ Khóa ngắn hơn 16 ký tự hoặc `clientId` sai định dạng **bị bỏ q
 |---|---|---|---|
 | `EXPORT_API_ENABLED` | ✅ | `false` | Phải là `true` để bật API. Khi tắt, route trả `404 API_DISABLED` |
 | `EXPORT_API_STORAGE_MODE` | | `google` | `google`: lưu Drive + ghi Sheets + chống gọi trùng. `none`: **không dùng Google**, chỉ trả HTML (không cần biến `GOOGLE_*`, bỏ qua `Idempotency-Key`). Mọi giá trị khác `none` được hiểu là `google` |
-| `EXPORT_API_KEYS_JSON` | ✅ | — | Danh sách client (mục 5.3). Là **một dòng JSON**, bao trong dấu nháy đơn khi đặt trong `.env` |
+| `EXPORT_API_KEY` | ✅* | — | **Cách đơn giản nhất** khi chỉ có một ứng dụng gọi: một khóa duy nhất ≥ 16 ký tự, không cần JSON. Tạo client tên `DEFAULT`. Dùng được song song với `EXPORT_API_KEYS_JSON` |
+| `EXPORT_API_KEYS_JSON` | ✅* | — | Danh sách client (mục 5.3). Là **một dòng JSON**, bao trong dấu nháy đơn khi đặt trong `.env` |
 | `EXPORT_API_MAX_BODY_BYTES` | | `10485760` (10 MB) | Dung lượng JSON request tối đa → `413` |
 | `EXPORT_API_MAX_HTML_BYTES` | | `41943040` (40 MB) | Dung lượng HTML sinh ra tối đa → `500 EXPORT_FAILED` |
 | `EXPORT_API_RATE_LIMIT` | | `30` | Request/phút/client (mặc định chung) |
@@ -992,7 +993,7 @@ Mỗi request ghi một dòng log JSON ra stdout (`event: "export_html"`) gồm:
 | Triệu chứng | Nguyên nhân thường gặp | Cách xử lý |
 |---|---|---|
 | `404 API_DISABLED` | `EXPORT_API_ENABLED` chưa là `true` | Đặt `true` và deploy lại |
-| `401 UNAUTHORIZED` dù đã đặt khóa | Khóa <16 ký tự bị bỏ qua; `clientId` sai ký tự; JSON trong `EXPORT_API_KEYS_JSON` hỏng; sai tiền tố (`Bearer ` có dấu cách) | Kiểm tra JSON bằng `jq`; dùng khóa dài hơn |
+| `401 UNAUTHORIZED` dù đã đặt khóa (kiểm tra `GET /api/export/health`: nếu `apiKeysLoaded` = 0 thì chưa nạp được khóa nào; dùng `EXPORT_API_KEY` cho đơn giản; xem log máy chủ sự kiện `export_html_config_error`) | Khóa <16 ký tự bị bỏ qua; `clientId` sai ký tự; JSON trong `EXPORT_API_KEYS_JSON` hỏng; sai tiền tố (`Bearer ` có dấu cách) | Kiểm tra JSON bằng `jq`; dùng khóa dài hơn |
 | `403 FORBIDDEN` | `enabled:false`, hoặc `allowedScopes` không có `contentScope` đang yêu cầu | Sửa cấu hình client hoặc option |
 | `/api/export/health` → 503, `googleDrive: not_configured` | Thiếu/sai định dạng biến Google (ID thư mục, ID sheet, Base64) | Đối chiếu mục 6.2; kiểm tra ID không có dấu nháy/khoảng trắng |
 | `exporter: unavailable` | Thiếu `public/assets/viewer-3d-runtime.js` trong bản deploy | Vercel: kiểm tra `includeFiles`; chạy `npm run viewer3d:build` |
