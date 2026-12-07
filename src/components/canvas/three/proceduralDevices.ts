@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { resolveMeasurementAnnotation } from '../../../engineering/MeasurementAnchorResolver';
+import { deriveProjectMeasurementContext, measureAnnotation } from '../../../engineering/MeasurementEngine';
 import {
   CableEdge,
   DiagramNode,
@@ -503,6 +505,49 @@ export function populateInfrastructure3DWorld(
       });
     }
   }
+
+  // Saved measurements are projected onto their floor in 3D. The numerical value is
+  // calculated in the shared engineering engine, never from exaggerated display geometry.
+  const measurementRoot = new THREE.Group();
+  measurementRoot.name = 'hachihi_measurements';
+  measurementRoot.visible = project.settings.showMeasurements !== false;
+  const measurementContext = deriveProjectMeasurementContext(project, options.cadUnderlayDoc);
+  for (const annotation of project.measurements || []) {
+    if (annotation.hidden) continue;
+    if (annotation.floorId && !isMultiFloorCutaway && project.activeFloorId && annotation.floorId !== project.activeFloorId) continue;
+    const resolved = resolveMeasurementAnnotation(project, annotation);
+    if (resolved.missing || resolved.points.length < 2) continue;
+    const pts = resolved.points;
+    const result = measureAnnotation({ ...annotation, points: pts }, measurementContext);
+    const floorId = annotation.floorId || project.activeFloorId;
+    const y = (floorId ? floorYMap.get(floorId) ?? 0 : 0) + 0.14;
+    const group = new THREE.Group();
+    group.name = `measurement_${annotation.id}`;
+    group.userData.measurementLabel = result.primaryLabel;
+    const color = result.confidence === 'verified' ? 0x059669 : result.confidence === 'unavailable' ? 0xe11d48 : 0xd97706;
+    let linePoints = pts;
+    if (annotation.toolType === 'area') linePoints = [...pts, pts[0]];
+    if (annotation.toolType === 'x_delta') linePoints = [pts[0], { x: pts[pts.length - 1].x, y: pts[0].y }];
+    if (annotation.toolType === 'y_delta') linePoints = [pts[0], { x: pts[0].x, y: pts[pts.length - 1].y }];
+    const vectors = linePoints.map(pt => { const world = canvasToWorldXZ(pt.x, pt.y, origin); return new THREE.Vector3(world.x, y, world.z); });
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(vectors), new THREE.LineBasicMaterial({ color, depthTest: false }));
+    line.renderOrder = 20;
+    line.raycast = () => {};
+    group.add(line);
+    // Use existing safe text-to-canvas renderer. Numeric labels stay identical to 2D.
+    const numericLabel = measureAnnotation({ ...annotation, labelPrefix: undefined, points: pts }, measurementContext).primaryLabel;
+    const plaque = createFloorPlaqueSprite(numericLabel, project.settings.isDarkMode);
+    if (plaque) {
+      const middle = vectors.reduce((sum, pt) => sum.add(pt), new THREE.Vector3()).multiplyScalar(1 / vectors.length);
+      plaque.position.set(middle.x, y + 0.35, middle.z);
+      plaque.material.depthTest = false;
+      plaque.renderOrder = 21;
+      plaque.raycast = () => {};
+      group.add(plaque);
+    }
+    measurementRoot.add(group);
+  }
+  worldRoot.add(measurementRoot);
 
   let minX = Infinity;
   let maxX = -Infinity;
