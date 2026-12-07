@@ -14,6 +14,7 @@ import {
   formatLinearValue,
   measureAnnotation
 } from '../../engineering/MeasurementEngine';
+import { resolveMeasurementAnnotation } from '../../engineering/MeasurementAnchorResolver';
 import type { MeasurementConfidence } from '../../engineering/MeasurementTypes';
 import { normalizeRotationDeg } from '../../utils/coverageUtils';
 import { isNodeEffectivelyLocked } from '../../utils/layerPolicy';
@@ -454,7 +455,7 @@ const CanvasInteractiveOverlaysComponent: React.FC<CanvasInteractiveOverlaysProp
       const dx = p1.x - p0.x;
       const dy = p1.y - p0.y;
       const distPx = Math.hypot(dx, dy);
-      if (distPx < 2 && isDraft) {
+      if (distPx <= 1e-9 && isDraft) {
         return (
           <circle
             key={key}
@@ -498,6 +499,11 @@ const CanvasInteractiveOverlaysComponent: React.FC<CanvasInteractiveOverlaysProp
             stroke={palette.stroke}
             strokeWidth={strokeW}
           />
+          {distPx > 1e-9 && (() => {
+            const arrow = Math.min(8 * invZMeasure, distPx / 3);
+            const ux = dx / distPx, uy = dy / distPx;
+            return <path d={`M ${p0.x + ux * arrow + nx * arrow / 2} ${p0.y + uy * arrow + ny * arrow / 2} L ${p0.x} ${p0.y} L ${p0.x + ux * arrow - nx * arrow / 2} ${p0.y + uy * arrow - ny * arrow / 2} M ${p1.x - ux * arrow + nx * arrow / 2} ${p1.y - uy * arrow + ny * arrow / 2} L ${p1.x} ${p1.y} L ${p1.x - ux * arrow - nx * arrow / 2} ${p1.y - uy * arrow - ny * arrow / 2}`} stroke={palette.stroke} strokeWidth={strokeW} fill="none" />;
+          })()}
           <circle cx={p0.x} cy={p0.y} r={3.5 * invZMeasure} fill={palette.fill} />
           <circle cx={p1.x} cy={p1.y} r={3.5 * invZMeasure} fill={palette.fill} />
         </>
@@ -550,6 +556,7 @@ const CanvasInteractiveOverlaysComponent: React.FC<CanvasInteractiveOverlaysProp
           )}
           {canDelete && (
             <g
+              data-measure-action="delete"
               transform={`translate(${badgeW / 2 + 10 * invZMeasure}, 0)`}
               style={{ pointerEvents: 'auto' }}
               className="cursor-pointer"
@@ -949,25 +956,27 @@ const CanvasInteractiveOverlaysComponent: React.FC<CanvasInteractiveOverlaysProp
       })()}
 
       {/* Saved Persistent Measurement Annotations */}
-      {!hiddenLayerSet.has('labels') &&
-        savedMeasurements.map(ann =>
-          renderSingleMeasurementOverlay({
+      {project.settings.showMeasurements !== false &&
+        savedMeasurements.map(ann => {
+          const resolved = resolveMeasurementAnnotation(project, ann);
+          if (resolved.missing) return null;
+          return renderSingleMeasurementOverlay({
             key: `saved_meas_${ann.id}`,
             toolType: ann.toolType,
-            points: ann.points,
+            points: resolved.points,
             unit: ann.unit,
             labelPrefix: ann.labelPrefix,
             isDraft: false,
-            annotationId: ann.id
-          })
-        )}
+            annotationId: ann.locked ? undefined : ann.id
+          });
+        })}
 
       {/* Live / Locked Interactive Measurement Draft */}
       {measureSession &&
         renderSingleMeasurementOverlay({
           key: 'live_measure_session',
           toolType: measureSession.toolType,
-          points: measureSession.locked
+          points: measureSession.locked || (measureSession.toolType === 'object_distance' && !measureSession.objectPreviewValid)
             ? measureSession.points
             : [...measureSession.points, measureSession.current],
           unit: project.settings.unit || 'm',

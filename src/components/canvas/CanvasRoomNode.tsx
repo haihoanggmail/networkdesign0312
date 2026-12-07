@@ -48,6 +48,8 @@ export const CanvasRoomNode: React.FC<CanvasRoomNodeProps> = React.memo(({
 
   return (
     <g
+      data-measure-object="room"
+      data-measure-id={room.id}
       onPointerDown={(e) => {
         e.stopPropagation();
         if (isPointerPassthrough) return;

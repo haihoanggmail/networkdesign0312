@@ -1,4 +1,4 @@
-import { CableEdge, CablePoint, MeasurementToolType, RackSide } from '../../types/infrastructure';
+import { CableEdge, CablePoint, MeasurementToolType, MeasurementObjectAnchor, RackSide } from '../../types/infrastructure';
 
 export type ResizeHandleDir = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
 
@@ -124,6 +124,8 @@ export interface MeasureSessionState {
   current: CablePoint;
   locked: boolean;
   snapLabelVi?: string;
+  anchors?: MeasurementObjectAnchor[];
+  objectPreviewValid?: boolean;
 }
 
 export interface CadSnapHitState {

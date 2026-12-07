@@ -144,6 +144,8 @@ export const CanvasDeviceNode: React.FC<CanvasDeviceNodeProps> = React.memo(({
 
   return (
     <g
+      data-measure-object="node"
+      data-measure-id={node.id}
       transform={`translate(${node.x}, ${node.y}) rotate(${node.rotation || 0}, ${node.width / 2}, ${node.height / 2})`}
       onPointerDown={(e) => onNodePointerDown(e, node)}
       onClick={(e) => onNodeClick(e, node)}

@@ -156,6 +156,8 @@ export const CanvasRackNode: React.FC<CanvasRackNodeProps> = React.memo(({
 
   return (
     <g
+      data-measure-object="node"
+      data-measure-id={rackNode.id}
       transform={rackRot ? `rotate(${rackRot}, ${rackCx}, ${rackCy})` : undefined}
       onPointerDown={(e) => onNodePointerDown(e, rackNode)}
       onClick={(e) => {

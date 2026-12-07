@@ -47,6 +47,7 @@ export interface DesignCanvasProps {
   onMeasureCaptured?: (capture: LastMeasureCapture | null) => void;
   onOpenCalibrationSettings?: () => void;
   onAddMeasurementAnnotation?: (input: Omit<MeasurementAnnotation, 'id' | 'createdAt'>) => string;
+  onUpdateMeasurementAnnotation?: (id: string, partial: Partial<MeasurementAnnotation>) => void;
   onDeleteMeasurementAnnotation?: (id: string) => void;
   onClearMeasurementAnnotations?: (floorId?: string) => void;
   zoom: number;
@@ -132,6 +133,7 @@ const DesignCanvasComponent: React.FC<DesignCanvasProps> = ({
   onMeasureCaptured,
   onOpenCalibrationSettings,
   onAddMeasurementAnnotation,
+  onUpdateMeasurementAnnotation,
   onDeleteMeasurementAnnotation,
   onClearMeasurementAnnotations,
   zoom,
@@ -406,6 +408,13 @@ const DesignCanvasComponent: React.FC<DesignCanvasProps> = ({
     setEditingRoomName(null);
   }, [editingRoomName, onUpdateRoom]);
 
+  // Capture only drawing SVG events, leaving toolbars, forms, HUD and menus untouched.
+  const isDrawingHit = (target: EventTarget | null) =>
+    target instanceof Element && Boolean(target.closest('#hachihi-main-svg, svg[data-layer="world-backdrop"]')) && !target.closest('[data-measure-action]');
+  const interceptMeasureClick = (e: React.SyntheticEvent) => {
+    if (activeTool === 'measure' && isDrawingHit(e.target)) e.stopPropagation();
+  };
+
   const invZoom = 1 / Math.max(0.45, Math.min(zoom, 1.8));
   const legendHandleSize = 7.5 * invZoom;
   const legendFramePad = 5 * invZoom;
@@ -413,7 +422,18 @@ const DesignCanvasComponent: React.FC<DesignCanvasProps> = ({
   return (
     <div
       ref={containerRef}
-      onPointerDownCapture={pointer.handlePointerDownCapture}
+      onPointerDownCapture={e => {
+        pointer.handlePointerDownCapture(e);
+        if (activeTool === 'measure' && isDrawingHit(e.target)) {
+          e.stopPropagation();
+          pointer.handlePointerDown(e);
+        }
+      }}
+      onClickCapture={interceptMeasureClick}
+      onDoubleClickCapture={interceptMeasureClick}
+      onContextMenuCapture={e => {
+        if (activeTool === 'measure' && isDrawingHit(e.target)) { e.preventDefault(); e.stopPropagation(); }
+      }}
       onPointerUpCapture={pointer.handlePointerUpCapture}
       onPointerCancelCapture={pointer.handlePointerUpCapture}
       onPointerDown={pointer.handlePointerDown}
@@ -421,7 +441,7 @@ const DesignCanvasComponent: React.FC<DesignCanvasProps> = ({
       onPointerUp={pointer.handlePointerUp}
       onPointerCancel={pointer.handlePointerCancel}
       onWheel={viewport.handleWheel}
-      onContextMenu={pointer.handleCanvasContextMenu}
+      onContextMenu={e => { if (activeTool === 'measure') { e.preventDefault(); return; } pointer.handleCanvasContextMenu(e); }}
       onDragOver={pointer.handleDragOver}
       onDragLeave={pointer.handleDragLeave}
       onDrop={pointer.handleDrop}
@@ -907,6 +927,10 @@ const DesignCanvasComponent: React.FC<DesignCanvasProps> = ({
           calibrationPickRequest={Boolean(calibrationPickRequest)}
           isReadOnlyMode={isReadOnlyMode}
           onChangeMeasureMode={mode => onSetMeasureMode?.(mode)}
+          onExitMeasure={() => { pointer.clearMeasureDraft(); onSetTool?.('select'); }}
+          onUpdateAnnotation={onUpdateMeasurementAnnotation}
+          onDeleteAnnotation={onDeleteMeasurementAnnotation}
+          onToggleMeasurements={() => onUpdateSettings?.({ showMeasurements: project.settings.showMeasurements === false })}
           onToggleSnap={() =>
             onUpdateSettings?.({ measureSnapEnabled: !(project.settings.measureSnapEnabled ?? true) })
           }

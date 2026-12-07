@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   BookmarkPlus,
   Check,
@@ -15,12 +15,13 @@ import {
   X
 } from 'lucide-react';
 import type { CADDocument } from '../../cad/core/CADTypes';
-import type { MeasurementToolType, ProjectState } from '../../types/infrastructure';
+import type { MeasurementAnnotation, MeasurementToolType, ProjectState } from '../../types/infrastructure';
 import {
   deriveProjectMeasurementContext,
   measureAnnotation
 } from '../../engineering/MeasurementEngine';
 import type { MeasureSessionState } from './canvasTypes';
+import { resolveMeasurementAnnotation } from '../../engineering/MeasurementAnchorResolver';
 import { MeasurementStatusBadge } from './MeasurementStatusBadge';
 
 export interface MeasurementToolbarProps {
@@ -38,6 +39,10 @@ export interface MeasurementToolbarProps {
   onCommitDraft?: () => void;
   onClearDraft: () => void;
   onClearAllSaved?: () => void;
+  onExitMeasure?: () => void;
+  onToggleMeasurements?: () => void;
+  onUpdateAnnotation?: (id: string, partial: Partial<MeasurementAnnotation>) => void;
+  onDeleteAnnotation?: (id: string) => void;
 }
 
 const MODE_OPTIONS: Array<{
@@ -47,6 +52,7 @@ const MODE_OPTIONS: Array<{
   icon: React.ComponentType<{ className?: string }>;
 }> = [
   { id: 'distance', label: 'Khoảng cách', hint: 'Kéo hoặc nhấp 2 điểm', icon: Ruler },
+  { id: 'object_distance', label: 'Hai đối tượng', hint: 'Nhấp đối tượng A và B (tâm đến tâm)', icon: Crosshair },
   { id: 'polyline', label: 'Đa tuyến', hint: 'Nhấp nhiều điểm · Enter / Nhấp đúp kết thúc', icon: Route },
   { id: 'area', label: 'Diện tích', hint: 'Nhấp >= 3 đỉnh đa giác · Enter / Nhấp đúp khép kín', icon: Pentagon },
   { id: 'angle', label: 'Góc', hint: 'Nhấp 3 điểm: Cạnh A -> Đỉnh -> Cạnh B', icon: Compass },
@@ -69,13 +75,18 @@ export const MeasurementToolbar: React.FC<MeasurementToolbarProps> = ({
   onCancelCalibrationPick,
   onCommitDraft,
   onClearDraft,
-  onClearAllSaved
+  onClearAllSaved,
+  onExitMeasure,
+  onToggleMeasurements,
+  onUpdateAnnotation,
+  onDeleteAnnotation
 }) => {
   const snapEnabled = project.settings.measureSnapEnabled ?? true;
+  const [managerOpen, setManagerOpen] = useState(false);
   const savedCount = (project.measurements || []).length;
 
   const liveSummary = useMemo(() => {
-    if (!measureSession) return null;
+    if (!measureSession || (measureSession.toolType === 'object_distance' && !measureSession.locked && !measureSession.objectPreviewValid)) return null;
     const pts = measureSession.locked
       ? measureSession.points
       : [...measureSession.points, measureSession.current];
@@ -179,6 +190,11 @@ export const MeasurementToolbar: React.FC<MeasurementToolbarProps> = ({
 
         {/* Calibration Trust Status */}
         <MeasurementStatusBadge project={project} cadDocument={cadDocument} compact />
+        <button type="button" onClick={onToggleMeasurements} disabled={isReadOnlyMode || !onToggleMeasurements} className="px-2 py-1 rounded bg-slate-700 text-[11px]">
+          {project.settings.showMeasurements === false ? 'Hiện kích thước' : 'Ẩn kích thước'}
+        </button>
+        <button type="button" onClick={() => setManagerOpen(v => !v)} className="px-2 py-1 rounded bg-slate-700 text-[11px]">Quản lý ({savedCount})</button>
+        <button type="button" onClick={onExitMeasure} className="px-2 py-1 rounded bg-slate-700 text-[11px]">Thoát đo</button>
       </div>
 
       {/* Bottom Action & Contextual Hint Row */}
@@ -186,12 +202,12 @@ export const MeasurementToolbar: React.FC<MeasurementToolbarProps> = ({
         <div className="flex items-center gap-2 min-w-0">
           {liveSummary ? (
             <span className="font-mono font-semibold text-blue-300 truncate">
-              {liveSummary.primaryLabel}
+              {measureMode === 'object_distance' && !measureSession?.locked ? 'Chọn đối tượng B · ' : ''}{liveSummary.primaryLabel}
               {liveSummary.secondaryLabel ? ` · ${liveSummary.secondaryLabel}` : ''}
             </span>
           ) : (
             <span className="text-slate-400 truncate">
-              {activeModeMeta.hint} · Giữ Shift khóa 90° · Backspace lùi điểm · Esc hủy
+              {measureMode === 'object_distance' ? 'Chọn đối tượng A, sau đó chọn đối tượng B (tâm đến tâm)' : activeModeMeta.hint} · Esc hủy
             </span>
           )}
         </div>
@@ -215,7 +231,7 @@ export const MeasurementToolbar: React.FC<MeasurementToolbarProps> = ({
               className="px-2 py-0.5 rounded bg-[#155EEF] hover:bg-blue-500 text-white font-semibold flex items-center gap-1 cursor-pointer"
             >
               <BookmarkPlus className="w-3 h-3" />
-              <span>Lưu kích thước</span>
+              <span>Tạo đối tượng đo</span>
             </button>
           )}
           {canUseCalibration && (
@@ -252,6 +268,21 @@ export const MeasurementToolbar: React.FC<MeasurementToolbarProps> = ({
           )}
         </div>
       </div>
+      {managerOpen && <div className="max-h-[40vh] overflow-y-auto rounded border border-slate-600 p-2 space-y-1 text-xs">
+        {savedCount === 0 && <div>Chưa có đối tượng đo. Đo xong rồi chọn Tạo đối tượng đo.</div>}
+        {(project.measurements || []).map((m, index) => {
+          const resolved = resolveMeasurementAnnotation(project, m);
+          const result = measureAnnotation({ ...m, points: resolved.points }, deriveProjectMeasurementContext(project, cadDocument));
+          const floor = project.floors.find(f => f.id === m.floorId)?.name;
+          return <div key={m.id} className="flex flex-wrap gap-2 items-center border-b border-slate-700 py-1">
+            <span className="flex-1 min-w-[100px]">{m.labelPrefix || `Đo ${index + 1}`} · {floor || 'Toàn dự án'} · {resolved.missing ? 'Mất liên kết' : result.primaryLabel}</span>
+            <button type="button" disabled={isReadOnlyMode} onClick={() => onUpdateAnnotation?.(m.id, { hidden: !m.hidden })} className="px-2 py-1 bg-slate-700 rounded">{m.hidden ? 'Hiện' : 'Ẩn'}</button>
+            <button type="button" disabled={isReadOnlyMode} onClick={() => onUpdateAnnotation?.(m.id, { locked: !m.locked })} className="px-2 py-1 bg-slate-700 rounded">{m.locked ? 'Mở khóa' : 'Khóa'}</button>
+            <button type="button" disabled={isReadOnlyMode || m.locked} onClick={() => { const name = window.prompt('Tên đối tượng đo', m.labelPrefix || ''); if (name !== null) onUpdateAnnotation?.(m.id, { labelPrefix: name.trim().slice(0,80) }); }} className="px-2 py-1 bg-slate-700 rounded">Đổi tên</button>
+            <button type="button" disabled={isReadOnlyMode || m.locked} onClick={() => { if (window.confirm('Xóa đối tượng đo này?')) onDeleteAnnotation?.(m.id); }} className="px-2 py-1 bg-red-900 rounded">Xóa</button>
+          </div>;
+        })}
+      </div>}
     </div>
   );
 };
